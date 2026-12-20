@@ -1,0 +1,54 @@
+services:
+  unidash-app:
+    container_name: unidash-app
+    build:
+      # Contexto na raiz do monorepo para enxergar packages/ e o pnpm-lock.yaml
+      context: ../..
+      dockerfile: apps/web/Dockerfile.prod
+      target: production # Use the 'production' stage from Dockerfile.prod for production
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+    networks:
+      - unidash-network
+
+  nginx:
+    image: nginx:latest
+    container_name: nginx
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - unidash-app
+      # - certbot
+    networks:
+      - unidash-network
+
+  certbot:
+    image: certbot/certbot
+    container_name: certbot
+    restart: unless-stopped
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    # entrypoint: /bin/sh -c "trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;"
+    entrypoint: >
+      certbot certonly --webroot
+      -w /var/www/certbot
+      -d unidash.com.br
+      -d www.unidash.com.br
+      --non-interactive
+      --agree-tos
+      --email marcosphip7@gmail.com
+    networks:
+      - unidash-network
+
+networks:
+  unidash-network:
+    driver: bridge

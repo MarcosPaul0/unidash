@@ -1,0 +1,34 @@
+# Build de produção do web. O contexto deve ser a raiz do monorepo:
+#   docker build -f apps/web/Dockerfile.prod .
+FROM node:22.16-alpine AS base
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+RUN corepack enable
+WORKDIR /app
+
+# Isola apenas o web e os pacotes de que ele depende
+FROM base AS pruner
+COPY . .
+RUN pnpm dlx turbo@2.11.17 prune @repo/web --docker
+
+# Builder Stage
+FROM base AS builder
+COPY --from=pruner /app/out/json/ .
+RUN pnpm install --frozen-lockfile
+COPY --from=pruner /app/out/full/ .
+# As variáveis NEXT_PUBLIC_* são embutidas no build a partir do .env
+COPY apps/web/package.json apps/web/.env* ./apps/web/
+RUN pnpm turbo run build --filter=@repo/web
+
+# Production Stage
+FROM node:22.16-alpine AS production
+WORKDIR /app
+ENV NODE_ENV=production
+
+COPY --from=builder /app/apps/web/.next/standalone ./
+COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=builder /app/apps/web/public ./apps/web/public
+
+EXPOSE 3000
+
+CMD ["node", "apps/web/server.js"]

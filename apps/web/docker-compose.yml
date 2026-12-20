@@ -1,0 +1,29 @@
+services:
+  unidash-app:
+    container_name: unidash
+    build:
+      # Contexto na raiz do monorepo para enxergar packages/ e o pnpm-lock.yaml
+      context: ../..
+      dockerfile: apps/web/Dockerfile.dev
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true
+    volumes:
+      - ../..:/app
+      # Mantém os node_modules e builds do container fora do host
+      - /app/node_modules
+      - /app/apps/web/node_modules
+      - /app/apps/web/.next
+      - /app/packages/shared/node_modules
+      - /app/packages/shared/dist
+      - /app/packages/eslint-config/node_modules
+    restart: always
+    networks:
+      - frontend-unidash
+
+networks:
+  frontend-unidash:
+    name: unidash-network
+    external: true

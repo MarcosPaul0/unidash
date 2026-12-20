@@ -1,0 +1,21 @@
+# Ambiente de desenvolvimento da API. O contexto deve ser a raiz do monorepo.
+FROM node:24.12.0 AS base
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+ENV CI=true
+RUN corepack enable
+WORKDIR /usr/app
+
+FROM base AS pruner
+COPY . .
+RUN pnpm dlx turbo@2.11.17 prune @repo/api --docker
+
+FROM base AS dev
+COPY --from=pruner /usr/app/out/json/ .
+COPY apps/api/prisma ./apps/api/prisma
+RUN pnpm install --frozen-lockfile
+COPY --from=pruner /usr/app/out/full/ .
+
+# Aplica as migrations, compila o @repo/shared e sobe a API junto com o
+# build em watch do shared
+CMD ["sh", "-c", "pnpm --filter=@repo/api exec prisma migrate dev && pnpm --filter=@repo/shared build && pnpm --filter=@repo/api... --parallel run dev"]
