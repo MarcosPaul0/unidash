@@ -39,7 +39,9 @@ describe("middleware session validation", () => {
 
   function stubFetchNetworkError() {
     const networkError = new TypeError("fetch failed", {
-      cause: new Error("getaddrinfo ENOTFOUND unidash-api"),
+      cause: Object.assign(new Error("getaddrinfo ENOTFOUND unidash-api"), {
+        code: "ENOTFOUND",
+      }),
     });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(networkError));
     return networkError;
@@ -60,15 +62,15 @@ describe("middleware session validation", () => {
     expect(setCookie).toMatch(/unidash_refreshToken=;/);
   });
 
-  it("LOGIN-02 logs the validation URL and the thrown error once when the validation request throws", async () => {
+  it("LOGIN-02 logs the validation URL, the error name and its cause code once when the validation request throws", async () => {
     const networkError = stubFetchNetworkError();
 
     await middleware(makeRequest("/dashboard"));
 
     expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
-    const args = consoleErrorSpy.mock.calls[0];
-    expect(loggedText(consoleErrorSpy)).toContain(`${API_URL}/validate-token`);
-    expect(args).toContain(networkError);
+    const text = loggedText(consoleErrorSpy);
+    expect(text).toContain(`${API_URL}/validate-token`);
+    expect(text).toContain(`${networkError.name} (ENOTFOUND)`);
   });
 
   it("LOGIN-03 never writes the access or refresh token to the log", async () => {
@@ -80,6 +82,21 @@ describe("middleware session validation", () => {
     expect(text.length).toBeGreaterThan(0);
     expect(text).not.toContain(ACCESS_TOKEN);
     expect(text).not.toContain(REFRESH_TOKEN);
+  });
+
+  it("LOGIN-03 never writes the token to the log when the real fetch rejects a malformed token header", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SERVER_SIDE_API_URL", "http://127.0.0.1:1");
+    const request = new NextRequest(
+      new URL("/dashboard", "http://localhost:3000"),
+      { headers: { cookie: "unidash_token=SECRETACCESS%0Ainjected" } }
+    );
+
+    const response = await middleware(request);
+
+    expect(response.status).toBe(307);
+    const text = loggedText(consoleErrorSpy);
+    expect(text).toContain("http://127.0.0.1:1/validate-token");
+    expect(text).not.toContain("SECRETACCESS");
   });
 
   it("LOGIN-04 lets a private route through when the API validates the token with 200", async () => {

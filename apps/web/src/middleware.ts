@@ -93,14 +93,26 @@ export default async function middleware(req: NextRequest) {
   } catch (error) {
     // TODO adicionar notificação via DISCORD
     console.error(
-      `[middleware] Falha ao validar a sessão em ${validateSessionUrl}:`,
-      error
+      `[middleware] Falha ao validar a sessão em ${validateSessionUrl}: ${describeError(error)}`
     );
 
     return clearCookiesAndRedirect(req, pathname);
   }
 
   return nextResponse;
+}
+
+// Só nome e código: a mensagem do erro pode conter valores de headers (tokens).
+function describeError(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return "erro desconhecido";
+  }
+
+  const causeCode = (error.cause as { code?: unknown } | undefined)?.code;
+
+  return typeof causeCode === "string"
+    ? `${error.name} (${causeCode})`
+    : error.name;
 }
 
 function clearCookiesAndRedirect(req: NextRequest, pathname: string) {
