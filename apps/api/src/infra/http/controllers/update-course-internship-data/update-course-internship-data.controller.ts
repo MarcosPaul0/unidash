@@ -22,7 +22,7 @@ const updateCourseInternshipDataBodySchema = z.object({
   year: z.int().max(new Date().getFullYear()).min(0).optional(),
   semester: z.enum(SEMESTER).optional(),
   studentMatriculation: z.string().min(10).max(10).optional(),
-  enterpriseCnpj: z.string().min(14).max(14).optional(),
+  enterpriseCnpj: z.string().min(14).max(14).nullish(),
   employmentType: z.enum(EMPLOYMENT_TYPE).optional(),
   role: z.string().min(1).max(60).optional(),
   conclusionTimeInDays: z.int().min(0).max(1000).optional(),

@@ -23,7 +23,7 @@ const registerCourseInternshipDataBodySchema = z.object({
   year: z.int().max(new Date().getFullYear()).min(0),
   semester: z.enum(SEMESTER),
   studentMatriculation: z.string().min(10).max(10),
-  enterpriseCnpj: z.string().min(14).max(14),
+  enterpriseCnpj: z.string().min(14).max(14).nullish(),
   employmentType: z.enum(EMPLOYMENT_TYPE),
   role: z.string().min(1).max(60),
   conclusionTimeInDays: z.int().min(0).max(1000),

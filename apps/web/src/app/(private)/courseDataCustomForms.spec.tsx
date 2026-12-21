@@ -295,6 +295,44 @@ describe("course internship forms", () => {
     expect(toastMock.success).toHaveBeenCalledTimes(1);
   });
 
+  it("FIX-06 registers an internship without CNPJ", async () => {
+    vi.spyOn(CityCSService, "getAll").mockResolvedValue({ cities: [{ id: CITY_ID, name: "Uberlândia" }] } as never);
+    const register = vi.spyOn(CourseInternshipDataCSService, "register").mockResolvedValue();
+    render(<CourseInternshipDataForm teachersOptions={TEACHERS} />);
+
+    await userEvent.type(screen.getByPlaceholderText("Informe a matrícula do aluno"), "2024000001");
+    await pick("Orientador", "Prof. Ana");
+    await userEvent.type(screen.getByPlaceholderText("Informe a atuação"), "Dev");
+    await userEvent.type(screen.getByPlaceholderText("Informe a cidade"), "Uberl");
+    await waitFor(() => expect(screen.getByPlaceholderText("Informe a cidade")).toHaveValue("Uberlândia"), { timeout: 2500 });
+    await userEvent.click(submitButton());
+
+    await waitFor(() =>
+      expect(register).toHaveBeenCalledWith("course-1", expect.objectContaining({ studentMatriculation: "2024000001", enterpriseCnpj: null }))
+    );
+  });
+
+  it.each([
+    ["FIX-07 keeps the CNPJ null when an internship without CNPJ is edited", null],
+    ["FIX-14 sends a null CNPJ when the user clears the field", "12345678000195"],
+  ])("%s", async (_, enterpriseCnpj) => {
+    const update = vi.spyOn(CourseInternshipDataCSService, "update").mockResolvedValue();
+    const record = {
+      id: "record-1", year: 2023, semester: "second", studentMatriculation: "2023000009", advisorId: TEACHER_ID,
+      role: "Analista", conclusionTimeInDays: 90, employmentType: "internship", enterpriseCnpj, cityId: CITY_ID,
+    };
+    render(<EditCourseInternshipDataForm teachersOptions={TEACHERS} courseInternshipData={record as never} />);
+
+    if (enterpriseCnpj) await userEvent.clear(screen.getByPlaceholderText("Informe o CNPJ da empresa"));
+    await userEvent.clear(screen.getByPlaceholderText("Informe a atuação"));
+    await userEvent.type(screen.getByPlaceholderText("Informe a atuação"), "Gerente");
+    await userEvent.click(submitButton());
+
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith("record-1", expect.objectContaining({ role: "Gerente", enterpriseCnpj: null }))
+    );
+  });
+
   it("WEB-20 internship forms show the mapped message when the API refuses and ask for a course", async () => {
     vi.spyOn(CourseInternshipDataCSService, "update").mockRejectedValue(new ApiResponseError("x", "x", 403, "/x"));
     const record = {

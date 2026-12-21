@@ -15,7 +15,7 @@ interface UpdateCourseInternshipData {
   year?: number;
   semester?: Semester;
   studentMatriculation?: string;
-  enterpriseCnpj?: string;
+  enterpriseCnpj?: string | null;
   employmentType?: EmploymentType;
   role?: string;
   conclusionTimeInDays?: number;
