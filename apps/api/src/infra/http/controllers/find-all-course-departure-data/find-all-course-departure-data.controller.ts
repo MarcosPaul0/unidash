@@ -1,5 +1,4 @@
 import { Controller, Get, HttpCode, Param, Query } from '@nestjs/common';
-import { Public } from '@/infra/auth/public';
 import { FindAllCourseDepartureDataUseCase } from '@/domain/application/use-cases/find-all-course-departure-data/find-all-course-departure-data';
 import z from 'zod';
 import { ZodValidationPipe } from '../../pipes/zod-validation-pipe';

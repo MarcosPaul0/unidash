@@ -24,6 +24,17 @@ jobs:
       - run: pnpm test:gate
       - run: pnpm test:cov
 
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+
   check-types:
     name: Tipos
     runs-on: ubuntu-latest
@@ -53,7 +64,7 @@ jobs:
     name: Quality Gate
     # Sem always(), uma falha faria este job ser pulado, e o GitHub trata job pulado como sucesso.
     if: always()
-    needs: [tests, check-types, build]
+    needs: [tests, lint, check-types, build]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

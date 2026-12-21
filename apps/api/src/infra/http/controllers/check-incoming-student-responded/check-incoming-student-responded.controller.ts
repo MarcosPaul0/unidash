@@ -5,7 +5,6 @@ import {
   Get,
   HttpCode,
   NotFoundException,
-  Param,
 } from '@nestjs/common';
 import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 import { CurrentUser } from '../../../auth/current-user-decorator';

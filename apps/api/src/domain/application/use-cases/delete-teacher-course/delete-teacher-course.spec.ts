@@ -1,5 +1,4 @@
 import { DeleteTeacherCourseUseCase } from './delete-teacher-course';
-import { makeTeacher } from 'test/factories/make-teacher';
 import { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 import { InMemoryTeacherCoursesRepository } from 'test/repositories/in-memory-teacher-courses-repository';

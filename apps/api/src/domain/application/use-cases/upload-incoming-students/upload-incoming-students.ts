@@ -149,7 +149,7 @@ export class UploadIncomingStudentsUseCase {
       await this.studentsRepository.create(incomingStudent);
       incomingStudentsCreated.push(incomingStudent);
 
-      var registerStudentIncomingDataInDays = Number(
+      const registerStudentIncomingDataInDays = Number(
         this.envService.get("JWT_INCOMING_STUDENT_EXPIRATION_DAYS")
       );
 

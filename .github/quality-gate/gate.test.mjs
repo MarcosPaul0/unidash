@@ -81,3 +81,12 @@ test("GATE-07 GATE-08 o gate roda build e check-types da raiz", () => {
   assert.match(commandsOf(checks.build), /^pnpm build$/m);
   assert.match(commandsOf(checks["check-types"]), /^pnpm check-types$/m);
 });
+
+test("GATE-09 GATE-10 o gate roda o lint da raiz, sem --fix em nenhum pacote", () => {
+  assert.match(commandsOf(checks.lint), /^pnpm lint$/m);
+  for (const pkg of ["apps/api", "apps/web", "packages/shared"]) {
+    const { lint } = JSON.parse(read(`${pkg}/package.json`)).scripts;
+    assert.match(lint, /^eslint /, pkg);
+    assert.doesNotMatch(lint, /--fix/, pkg);
+  }
+});

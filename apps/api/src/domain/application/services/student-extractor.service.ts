@@ -57,7 +57,7 @@ export class StudentExtractorService {
     normalizedText = normalizedText.replace(/^\n/gm, "");
     normalizedText = normalizedText.replace(/^([\d]+)([\p{L}])/gmu, "$1\n$2");
     normalizedText = normalizedText.replace(
-      /^(\([\d]{2}\))([a-zA-Z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-]+$)/gm,
+      /^(\([\d]{2}\))([a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-]+$)/gm,
       "$1\n$2"
     );
 

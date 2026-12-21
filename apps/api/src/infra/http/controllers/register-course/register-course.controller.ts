@@ -5,7 +5,6 @@ import {
   NotFoundException,
   ForbiddenException,
   Post,
-  UsePipes,
   Body,
   ConflictException,
 } from '@nestjs/common';

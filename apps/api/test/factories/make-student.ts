@@ -4,7 +4,6 @@ import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/infra/database/prisma/prisma.service";
 import { PrismaStudentMapper } from "@/infra/database/prisma/mappers/prisma-student-mapper";
 import { Student, StudentProps } from "@/domain/entities/student";
-import { makeSessionUser } from "./make-session-user";
 
 export function makeStudent(
   override: Partial<Omit<StudentProps, "role">> = {},

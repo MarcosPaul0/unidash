@@ -4,8 +4,6 @@ import { InMemoryTeacherCoursesRepository } from 'test/repositories/in-memory-te
 import { makeSessionUser } from 'test/factories/make-session-user';
 import { InMemoryTeacherTechnicalScientificProductionsDataRepository } from 'test/repositories/in-memory-teacher-technical-scientific-productions-data-repository';
 import { makeTeacherTechnicalScientificProductionsData } from 'test/factories/make-teacher-technical-scientific-productions-data';
-import { makeTeacher } from 'test/factories/make-teacher';
-import { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import { makeAdmin } from 'test/factories/make-admin';
 import { makeStudent } from 'test/factories/make-student';
 import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';

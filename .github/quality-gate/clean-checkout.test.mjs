@@ -48,9 +48,20 @@ before(async () => {
 
 after(() => rmSync(copy, { recursive: true, force: true }));
 
-test("GATE-08 pnpm check-types passa numa cópia limpa, antes de qualquer build", async () => {
-  const result = await run(jobCommands("check-types"));
-  assert.equal(result.code, 0, tail(result));
+describe("antes de qualquer build", { concurrency: true }, () => {
+  test("GATE-08 pnpm check-types passa numa cópia limpa", async () => {
+    const result = await run(jobCommands("check-types"));
+    assert.equal(result.code, 0, tail(result));
+  });
+
+  test("GATE-09 pnpm lint passa nos três pacotes, com avisos visíveis", async () => {
+    const result = await run(jobCommands("lint"));
+    assert.equal(result.code, 0, tail(result));
+    for (const pkg of ["api", "web", "shared"]) {
+      assert.match(result.output, new RegExp(`@repo/${pkg}:lint: > eslint`));
+    }
+    assert.match(result.output, /\(0 errors, \d+ warnings?\)/);
+  });
 });
 
 test("GATE-07 pnpm build passa e mantém dist/src/infra/main.js", async () => {
@@ -61,7 +72,21 @@ test("GATE-07 pnpm build passa e mantém dist/src/infra/main.js", async () => {
   assert.ok(existsSync(path.join(copy, "packages/shared/dist/index.js")));
 });
 
-describe("testes e cobertura", { concurrency: true }, () => {
+describe("falhas provocadas", { concurrency: true }, () => {
+  for (const dir of ["apps/api", "apps/web", "packages/shared"]) {
+    test(`GATE-10 um erro de lint em ${dir} reprova sem alterar o arquivo`, async () => {
+      const file = path.join(copy, dir, "src/gate-lint-probe.ts");
+      const source = "export function probe() {\n  var value = 1;\n  return value;\n}\n";
+      writeFileSync(file, source);
+      const result = await run("pnpm lint", path.join(copy, dir));
+      const after = readFileSync(file, "utf8");
+      rmSync(file);
+      assert.notEqual(result.code, 0);
+      assert.match(result.output, /no-var/);
+      assert.equal(after, source);
+    });
+  }
+
   for (const [app, spec] of [
     ["api", "src/core/either.spec.ts"],
     ["web", "src/middleware.spec.ts"],

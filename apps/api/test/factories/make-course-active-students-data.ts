@@ -1,4 +1,3 @@
-import { faker } from "@faker-js/faker";
 import { UniqueEntityId } from "@/core/entities/unique-entity-id";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/infra/database/prisma/prisma.service";

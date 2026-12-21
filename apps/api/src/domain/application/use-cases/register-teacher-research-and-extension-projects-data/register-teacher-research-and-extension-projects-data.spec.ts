@@ -6,7 +6,6 @@ import { makeStudent } from 'test/factories/make-student';
 import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
 import { makeTeacherCourse } from 'test/factories/make-teacher-course';
 import { RegisterTeacherResearchAndExtensionProjectsDataUseCase } from './register-teacher-research-and-extension-projects-data';
-import { makeCourse } from 'test/factories/make-course';
 import { makeSessionUser } from 'test/factories/make-session-user';
 import { InMemoryTeacherResearchAndExtensionProjectsDataRepository } from 'test/repositories/in-memory-teacher-research-and-extension-projects-data-repository';
 import { makeTeacherResearchAndExtensionProjectsData } from 'test/factories/make-teacher-research-and-extension-projects-data';
@@ -56,7 +55,6 @@ describe('Register Teacher Research And Extension Projects Data', () => {
 
   it('should not be able to register teacher research and extension projects data if already exists', async () => {
     const adminUser = makeAdmin();
-    const course = makeCourse({}, new UniqueEntityId('course-1'));
     const newTeacherResearchAndExtensionProjectsData =
       makeTeacherResearchAndExtensionProjectsData(
         { semester: 'first', year: 2025 },

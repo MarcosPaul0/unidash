@@ -5,7 +5,6 @@ import { AuthorizationService } from '@/infra/authorization/authorization.servic
 import { SessionUser } from '@/domain/entities/user';
 import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
 import { TeacherTechnicalScientificProductionsDataRepository } from '../../repositories/teacher-technical-scientific-productions-data-repository';
-import { TeachersRepository } from '../../repositories/teacher-repository';
 
 interface DeleteTeacherTechnicalScientificProductionsDataUseCaseRequest {
   teacherTechnicalScientificProductionsDataId: string;

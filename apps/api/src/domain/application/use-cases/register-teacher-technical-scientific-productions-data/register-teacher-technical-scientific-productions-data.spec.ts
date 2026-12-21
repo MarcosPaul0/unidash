@@ -2,7 +2,6 @@ import { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import { InMemoryTeacherCoursesRepository } from 'test/repositories/in-memory-teacher-courses-repository';
 import { AuthorizationService } from '@/infra/authorization/authorization.service';
 import { makeAdmin } from 'test/factories/make-admin';
-import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 import { makeStudent } from 'test/factories/make-student';
 import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
 import { makeTeacherCourse } from 'test/factories/make-teacher-course';

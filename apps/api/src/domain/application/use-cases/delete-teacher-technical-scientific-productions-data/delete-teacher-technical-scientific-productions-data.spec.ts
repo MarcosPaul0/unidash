@@ -6,7 +6,6 @@ import { DeleteTeacherTechnicalScientificProductionsDataUseCase } from './delete
 import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 import { makeStudent } from 'test/factories/make-student';
 import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
-import { makeTeacherCourse } from 'test/factories/make-teacher-course';
 import { makeSessionUser } from 'test/factories/make-session-user';
 import { InMemoryTeacherTechnicalScientificProductionsDataRepository } from 'test/repositories/in-memory-teacher-technical-scientific-productions-data-repository';
 import { makeTeacherTechnicalScientificProductionsData } from 'test/factories/make-teacher-technical-scientific-productions-data';
