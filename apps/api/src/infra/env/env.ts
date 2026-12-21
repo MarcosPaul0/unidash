@@ -24,6 +24,7 @@ export const envSchema = z.object({
   PASSWORD_RESET_URL: z.string(),
   INCOMING_STUDENT_URL: z.string(),
   REFRESH_TOKEN_COOKIE: z.string(),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -8,8 +8,11 @@ services:
       dockerfile: apps/api/Dockerfile
     container_name: unidash-api
     restart: always
-    ports:
-      - "3333:3333"
+    # Só o nginx alcança a API: exposta no host, ela aceitaria um X-Forwarded-For forjado.
+    expose:
+      - "3333"
+    environment:
+      TRUST_PROXY_HOPS: 1
     depends_on:
       - postgres
 

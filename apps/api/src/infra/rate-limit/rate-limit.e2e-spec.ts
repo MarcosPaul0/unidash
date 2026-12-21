@@ -74,6 +74,14 @@ describe('Rate Limit (E2E)', () => {
     expect(response.statusCode).not.toBe(429);
   });
 
+  test('FIX-12 ignores X-Forwarded-For when no proxy is trusted', async () => {
+    await statusesOf(IP_LIMIT, states);
+
+    const forged = await states().set('X-Forwarded-For', '203.0.113.9');
+
+    expect(forged.statusCode).toBe(429);
+  });
+
   test.each([
     ['/sessions', 401],
     ['/forgot-password', 404],

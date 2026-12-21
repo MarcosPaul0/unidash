@@ -1,11 +1,13 @@
-import { ExecutionContext, Module } from '@nestjs/common';
-import { APP_GUARD, Reflector } from '@nestjs/core';
+import { ExecutionContext, Module, OnModuleInit } from '@nestjs/common';
+import { APP_GUARD, HttpAdapterHost, Reflector } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   normalizeIp,
   ThrottlerModule,
   type ThrottlerOptions,
 } from '@nestjs/throttler';
 import { IS_PUBLIC_KEY } from '../auth/public';
+import { EnvService } from '../env/env.service';
 import { LIMIT_BY_EMAIL_KEY } from './limit-by-email';
 import { RateLimitGuard } from './rate-limit.guard';
 
@@ -50,4 +52,17 @@ const generateKey: ThrottlerOptions['generateKey'] = (_, tracker, name) =>
   ],
   providers: [{ provide: APP_GUARD, useClass: RateLimitGuard }],
 })
-export class RateLimitModule {}
+export class RateLimitModule implements OnModuleInit {
+  constructor(
+    private adapterHost: HttpAdapterHost,
+    private envService: EnvService,
+  ) {}
+
+  // Sem isto, todos os clientes atrás do nginx teriam o IP dele.
+  onModuleInit() {
+    const express: Pick<NestExpressApplication, 'set'> =
+      this.adapterHost.httpAdapter.getInstance();
+
+    express.set('trust proxy', this.envService.get('TRUST_PROXY_HOPS'));
+  }
+}
