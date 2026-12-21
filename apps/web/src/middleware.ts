@@ -31,19 +31,17 @@ export default async function middleware(req: NextRequest) {
     return clearCookiesAndRedirect(req, pathname);
   }
 
-  try {
-    const baseUrl = process.env.NEXT_PUBLIC_SERVER_SIDE_API_URL;
+  const baseUrl = process.env.NEXT_PUBLIC_SERVER_SIDE_API_URL;
+  const validateSessionUrl = `${baseUrl}${UNIDASH_API_ROUTES.auth.validateSession}`;
 
-    const response = await fetch(
-      `${baseUrl}${UNIDASH_API_ROUTES.auth.validateSession}`,
-      {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        method: "GET",
-      }
-    );
+  try {
+    const response = await fetch(validateSessionUrl, {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      method: "GET",
+    });
 
     if (response.ok) {
       return nextResponse;
@@ -92,8 +90,13 @@ export default async function middleware(req: NextRequest) {
         sameSite: "strict",
       });
     }
-  } catch {
+  } catch (error) {
     // TODO adicionar notificação via DISCORD
+    console.error(
+      `[middleware] Falha ao validar a sessão em ${validateSessionUrl}:`,
+      error
+    );
+
     return clearCookiesAndRedirect(req, pathname);
   }
 
