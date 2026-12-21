@@ -158,4 +158,74 @@ Total de Registros: 1
       },
     ]);
   });
+
+  it('COV-16 should return the e-mail of a student without cell phone', () => {
+    const text = `Ano: 2026
+2026000003
+Ana Lima
+10/10/2007
+222.333.444-55
+MG2223334
+Salinas
+(38) 3333-1111
+()
+ana@example.com
+Total de Registros: 1
+`;
+
+    expect(extract(text, 2026)).toEqual([
+      expect.objectContaining({
+        matriculation: '2026000003',
+        landlinePhone: '(38) 3333-1111',
+        cellPhone: '',
+        email: 'ana@example.com',
+      }),
+    ]);
+  });
+
+  it('COV-16 should return the e-mail of a student without any phone and keep reading the next student', () => {
+    const text = `Ano: 2026
+2026000004
+Bia Reis
+10/10/2007
+222.333.444-56
+MG2223335
+Salinas
+()
+()
+bia@example.com
+2026000005
+Caio Nunes
+05/05/2007
+555.666.777-88
+MG5556667
+Salinas
+(38) 3333-2222
+(38) 97777-6666
+caio@example.com
+Total de Registros: 2
+`;
+
+    expect(
+      extract(text, 2026).map(({ matriculation, landlinePhone, cellPhone, email }) => ({
+        matriculation,
+        landlinePhone,
+        cellPhone,
+        email,
+      }))
+    ).toEqual([
+      {
+        matriculation: '2026000004',
+        landlinePhone: '',
+        cellPhone: '',
+        email: 'bia@example.com',
+      },
+      {
+        matriculation: '2026000005',
+        landlinePhone: '(38) 3333-2222',
+        cellPhone: '(38) 97777-6666',
+        email: 'caio@example.com',
+      },
+    ]);
+  });
 });

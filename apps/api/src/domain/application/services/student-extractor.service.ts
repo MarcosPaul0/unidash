@@ -162,6 +162,12 @@ export class StudentExtractorService {
             }
           } else if (cellPhone.includes("@")) {
             currentStudent.email = cellPhone;
+          } else if (
+            lineIndex + 1 < lines.length &&
+            lines[lineIndex + 1].includes("@")
+          ) {
+            lineIndex++;
+            currentStudent.email = lines[lineIndex];
           }
         }
       }
