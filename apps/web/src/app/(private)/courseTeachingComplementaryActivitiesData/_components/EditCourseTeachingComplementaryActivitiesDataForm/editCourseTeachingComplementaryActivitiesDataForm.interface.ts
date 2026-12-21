@@ -1,0 +1,5 @@
+import { CourseTeachingComplementaryActivitiesDataResponse } from "@repo/shared/responses/courseTeachingComplementaryActivitiesDataResponse.interface";
+
+export interface EditCourseTeachingComplementaryActivitiesDataFormProps {
+  courseTeachingComplementaryActivitiesData: CourseTeachingComplementaryActivitiesDataResponse["courseTeachingComplementaryActivitiesData"];
+}

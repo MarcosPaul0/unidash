@@ -1,0 +1,5 @@
+import { CourseSearchComplementaryActivitiesListDataResponse } from "@repo/shared/responses/courseSearchComplementaryActivitiesDataResponse.interface";
+
+export interface CourseSearchComplementaryActivitiesDataTableProps {
+  courseSearchComplementaryActivitiesData: CourseSearchComplementaryActivitiesListDataResponse["courseSearchComplementaryActivitiesData"];
+}

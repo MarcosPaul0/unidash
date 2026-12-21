@@ -1,0 +1,29 @@
+# dependencies
+node_modules
+.pnpm-store
+
+# build output
+dist
+.next
+out
+build
+*.tsbuildinfo
+
+# turbo
+.turbo
+
+# env files
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+
+# OS
+.DS_Store
+
+# tests
+coverage
+
+.specs/

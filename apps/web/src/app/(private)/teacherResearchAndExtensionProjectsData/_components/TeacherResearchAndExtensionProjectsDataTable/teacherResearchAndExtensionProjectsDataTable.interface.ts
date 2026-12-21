@@ -1,0 +1,5 @@
+import { TeacherResearchAndExtensionProjectsDataResponse } from "@repo/shared/responses/teacherResearchAndExtensionProjectsDataResponse.interface";
+
+export interface TeacherResearchAndExtensionProjectsDataTableProps {
+  teacherResearchAndExtensionProjectsData: TeacherResearchAndExtensionProjectsDataResponse["teacherResearchAndExtensionProjectsData"];
+}
