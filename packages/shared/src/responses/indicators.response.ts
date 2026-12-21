@@ -41,7 +41,8 @@ export type ActiveStudentsByIngress = {
 
 export type CourseComplements = {
   successRate: number;
-  dropoutRate: number;
+  /** null quando não há alunos ativos registrados no ano. */
+  dropoutRate: number | null;
   applicantsToSeatRatio: number;
   occupancyRate: number;
 };

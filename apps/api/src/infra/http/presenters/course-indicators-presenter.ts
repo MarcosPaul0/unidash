@@ -238,11 +238,11 @@ export class CourseIndicatorsPresenter {
 
       const yearActiveStudent = activeStudents[year];
 
-      const actives = yearActiveStudent ? yearActiveStudent.total : 1;
+      const actives = yearActiveStudent?.total ?? 0;
 
       complements[year] = {
         successRate: graduates / students[year].entrants,
-        dropoutRate: canceled / actives,
+        dropoutRate: actives > 0 ? canceled / actives : null,
         applicantsToSeatRatio:
           students[year].subscribers / students[year].vacancies,
         occupancyRate: students[year].entrants / students[year].vacancies,
