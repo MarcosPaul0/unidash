@@ -14,10 +14,12 @@
     "test:e2e": "turbo run test:e2e",
     "test:gate": "node --test --test-reporter=spec .github/quality-gate/gate.test.mjs",
     "check-types": "turbo run check-types",
+    "duplication": "jscpd",
     "dev:api": "turbo run dev --filter=@repo/api...",
     "dev:web": "turbo run dev --filter=@repo/web..."
   },
   "devDependencies": {
+    "jscpd": "4.3.0",
     "turbo": "^2.11.17",
     "yaml": "^2.9.1"
   }

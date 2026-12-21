@@ -1,0 +1,6 @@
+{
+  "path": ["apps/api/src", "apps/web/src", "packages/shared/src"],
+  "ignore": ["**/*.spec.ts", "**/*.spec.tsx", "**/*.e2e-spec.ts"],
+  "threshold": 16,
+  "reporters": ["console"]
+}

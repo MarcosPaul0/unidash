@@ -59,12 +59,23 @@ jobs:
       - run: cp apps/web/.env.example apps/web/.env
       - run: pnpm build
 
+  duplication:
+    name: Duplicação
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm duplication
+
   # Único check obrigatório no ruleset. Todo job novo entra em `needs`.
   quality-gate:
     name: Quality Gate
     # Sem always(), uma falha faria este job ser pulado, e o GitHub trata job pulado como sucesso.
     if: always()
-    needs: [tests, lint, check-types, build]
+    needs: [tests, lint, check-types, build, duplication]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
