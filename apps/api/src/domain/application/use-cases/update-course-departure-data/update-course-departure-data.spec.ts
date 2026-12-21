@@ -142,4 +142,25 @@ describe("Update Course Departure Data", () => {
     expect(result.isLeft()).toBe(true);
     expect(result.value).instanceOf(NotAllowedError);
   });
+
+  it("COV-17 should persist an indicator updated to 0", async () => {
+    inMemoryCourseDepartureDataRepository.courseDepartureData.push(
+      makeCourseDepartureData(
+        { deaths: 3, dropouts: 7 },
+        new UniqueEntityId("courseDepartureData-1")
+      )
+    );
+
+    const result = await sut.execute({
+      courseDepartureDataId: "courseDepartureData-1",
+      data: { deaths: 0, dropouts: 0 },
+      sessionUser: makeSessionUser(makeAdmin()),
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(inMemoryCourseDepartureDataRepository.courseDepartureData[0]).toMatchObject({
+      deaths: 0,
+      dropouts: 0,
+    });
+  });
 });

@@ -33,7 +33,7 @@ export class TeacherResearchAndExtensionProjectsData extends Entity<TeacherResea
   }
 
   set extensionProjects(extensionProjects: number) {
-    if (!extensionProjects) {
+    if (extensionProjects === null || extensionProjects === undefined) {
       return;
     }
 
@@ -45,7 +45,7 @@ export class TeacherResearchAndExtensionProjectsData extends Entity<TeacherResea
   }
 
   set researchProjects(researchProjects: number) {
-    if (!researchProjects) {
+    if (researchProjects === null || researchProjects === undefined) {
       return;
     }
 
@@ -69,7 +69,7 @@ export class TeacherResearchAndExtensionProjectsData extends Entity<TeacherResea
   }
 
   set year(year: number) {
-    if (!year) {
+    if (year === null || year === undefined) {
       return;
     }
 

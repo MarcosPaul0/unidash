@@ -19,7 +19,7 @@ export class CourseSearchComplementaryActivitiesData extends CourseData<CourseSe
   }
 
   set scientificInitiation(scientificInitiation: number) {
-    if (!scientificInitiation) {
+    if (scientificInitiation === null || scientificInitiation === undefined) {
       return;
     }
 
@@ -31,7 +31,7 @@ export class CourseSearchComplementaryActivitiesData extends CourseData<CourseSe
   }
 
   set developmentInitiation(developmentInitiation: number) {
-    if (!developmentInitiation) {
+    if (developmentInitiation === null || developmentInitiation === undefined) {
       return;
     }
 
@@ -43,7 +43,7 @@ export class CourseSearchComplementaryActivitiesData extends CourseData<CourseSe
   }
 
   set publishedArticles(publishedArticles: number) {
-    if (!publishedArticles) {
+    if (publishedArticles === null || publishedArticles === undefined) {
       return;
     }
 
@@ -55,7 +55,7 @@ export class CourseSearchComplementaryActivitiesData extends CourseData<CourseSe
   }
 
   set fullPublishedArticles(fullPublishedArticles: number) {
-    if (!fullPublishedArticles) {
+    if (fullPublishedArticles === null || fullPublishedArticles === undefined) {
       return;
     }
 
@@ -67,7 +67,7 @@ export class CourseSearchComplementaryActivitiesData extends CourseData<CourseSe
   }
 
   set publishedAbstracts(publishedAbstracts: number) {
-    if (!publishedAbstracts) {
+    if (publishedAbstracts === null || publishedAbstracts === undefined) {
       return;
     }
 
@@ -79,7 +79,7 @@ export class CourseSearchComplementaryActivitiesData extends CourseData<CourseSe
   }
 
   set presentationOfWork(presentationOfWork: number) {
-    if (!presentationOfWork) {
+    if (presentationOfWork === null || presentationOfWork === undefined) {
       return;
     }
 
@@ -91,7 +91,7 @@ export class CourseSearchComplementaryActivitiesData extends CourseData<CourseSe
   }
 
   set participationInEvents(participationInEvents: number) {
-    if (!participationInEvents) {
+    if (participationInEvents === null || participationInEvents === undefined) {
       return;
     }
 

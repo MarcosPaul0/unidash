@@ -14,7 +14,7 @@ export class CourseCompletionWorkData extends CourseData<CourseCompletionWorkDat
   }
 
   set enrollments(enrollments: number) {
-    if (!enrollments) {
+    if (enrollments === null || enrollments === undefined) {
       return;
     }
 
@@ -26,7 +26,7 @@ export class CourseCompletionWorkData extends CourseData<CourseCompletionWorkDat
   }
 
   set defenses(defenses: number) {
-    if (!defenses) {
+    if (defenses === null || defenses === undefined) {
       return;
     }
 
@@ -38,7 +38,7 @@ export class CourseCompletionWorkData extends CourseData<CourseCompletionWorkDat
   }
 
   set abandonments(abandonments: number) {
-    if (!abandonments) {
+    if (abandonments === null || abandonments === undefined) {
       return;
     }
 

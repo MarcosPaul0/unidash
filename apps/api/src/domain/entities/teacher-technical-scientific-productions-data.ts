@@ -36,7 +36,7 @@ export class TeacherTechnicalScientificProductionsData extends Entity<TeacherTec
   }
 
   set periodicals(periodicals: number) {
-    if (!periodicals) {
+    if (periodicals === null || periodicals === undefined) {
       return;
     }
 
@@ -48,7 +48,7 @@ export class TeacherTechnicalScientificProductionsData extends Entity<TeacherTec
   }
 
   set congress(congress: number) {
-    if (!congress) {
+    if (congress === null || congress === undefined) {
       return;
     }
 
@@ -60,7 +60,7 @@ export class TeacherTechnicalScientificProductionsData extends Entity<TeacherTec
   }
 
   set booksChapter(booksChapter: number) {
-    if (!booksChapter) {
+    if (booksChapter === null || booksChapter === undefined) {
       return;
     }
 
@@ -72,7 +72,7 @@ export class TeacherTechnicalScientificProductionsData extends Entity<TeacherTec
   }
 
   set programs(programs: number) {
-    if (!programs) {
+    if (programs === null || programs === undefined) {
       return;
     }
 
@@ -84,7 +84,7 @@ export class TeacherTechnicalScientificProductionsData extends Entity<TeacherTec
   }
 
   set abstracts(abstracts: number) {
-    if (!abstracts) {
+    if (abstracts === null || abstracts === undefined) {
       return;
     }
 
@@ -108,7 +108,7 @@ export class TeacherTechnicalScientificProductionsData extends Entity<TeacherTec
   }
 
   set year(year: number) {
-    if (!year) {
+    if (year === null || year === undefined) {
       return;
     }
 

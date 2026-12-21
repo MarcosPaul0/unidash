@@ -19,7 +19,7 @@ export class CourseDepartureData extends CourseData<CourseDepartureDataProps> {
   }
 
   set completed(completed: number) {
-    if (!completed) {
+    if (completed === null || completed === undefined) {
       return;
     }
 
@@ -31,7 +31,7 @@ export class CourseDepartureData extends CourseData<CourseDepartureDataProps> {
   }
 
   set maximumDuration(maximumDuration: number) {
-    if (!maximumDuration) {
+    if (maximumDuration === null || maximumDuration === undefined) {
       return;
     }
 
@@ -43,7 +43,7 @@ export class CourseDepartureData extends CourseData<CourseDepartureDataProps> {
   }
 
   set dropouts(dropouts: number) {
-    if (!dropouts) {
+    if (dropouts === null || dropouts === undefined) {
       return;
     }
 
@@ -55,7 +55,7 @@ export class CourseDepartureData extends CourseData<CourseDepartureDataProps> {
   }
 
   set transfers(transfers: number) {
-    if (!transfers) {
+    if (transfers === null || transfers === undefined) {
       return;
     }
 
@@ -67,7 +67,7 @@ export class CourseDepartureData extends CourseData<CourseDepartureDataProps> {
   }
 
   set withdrawals(withdrawals: number) {
-    if (!withdrawals) {
+    if (withdrawals === null || withdrawals === undefined) {
       return;
     }
 
@@ -79,7 +79,7 @@ export class CourseDepartureData extends CourseData<CourseDepartureDataProps> {
   }
 
   set removals(removals: number) {
-    if (!removals) {
+    if (removals === null || removals === undefined) {
       return;
     }
 
@@ -91,7 +91,7 @@ export class CourseDepartureData extends CourseData<CourseDepartureDataProps> {
   }
 
   set newExams(newExams: number) {
-    if (!newExams) {
+    if (newExams === null || newExams === undefined) {
       return;
     }
 
@@ -103,7 +103,7 @@ export class CourseDepartureData extends CourseData<CourseDepartureDataProps> {
   }
 
   set deaths(deaths: number) {
-    if (!deaths) {
+    if (deaths === null || deaths === undefined) {
       return;
     }
 
