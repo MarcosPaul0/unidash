@@ -4,6 +4,7 @@ import { Semester } from "../dtos/courseStudentsData.dto";
 export interface CourseInternshipDataResponse {
   courseInternshipData: {
     id: string;
+    courseId: string;
     year: number;
     semester: Semester;
     studentMatriculation: string;

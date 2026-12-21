@@ -6,20 +6,20 @@ import { TeacherCoursesSSRService } from "@unidash/services/teacherCourse/teache
 import { SelectOption } from "@unidash/components/FormSelect/formSelect.interface";
 
 interface EditCourseInternshipPageProps {
-  params: Promise<{ courseInternshipDataId: string; courseId: string }>;
+  params: Promise<{ courseInternshipDataId: string }>;
 }
 
 export default async function EditCourseInternshipPage({
   params,
 }: EditCourseInternshipPageProps) {
-  const { courseInternshipDataId, courseId } = await params;
+  const { courseInternshipDataId } = await params;
 
   const { courseInternshipData } = await CourseInternshipDataSSRService.getById(
     courseInternshipDataId
   );
 
   const teacherCoursesResponse = await TeacherCoursesSSRService.getAllByCourse(
-    courseId
+    courseInternshipData.courseId
   );
 
   const teacherCoursesOptions: SelectOption[] =
