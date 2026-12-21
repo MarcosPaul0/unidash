@@ -2,14 +2,21 @@
 // Uso local: leva cerca de um minuto e não faz parte do workflow.
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const copy = mkdtempSync(path.join(tmpdir(), "unidash-gate-"));
+
+const { jobs } = parse(readFileSync(path.join(root, ".github/workflows/quality-gate.yml"), "utf8"));
+
+/** Os mesmos comandos que o job executa no GitHub. */
+const jobCommands = (id) =>
+  jobs[id].steps.flatMap((step) => (step.run ? [step.run] : [])).join(" && ");
 
 function run(command, cwd = copy) {
   return new Promise((resolve) => {
@@ -40,6 +47,19 @@ before(async () => {
 });
 
 after(() => rmSync(copy, { recursive: true, force: true }));
+
+test("GATE-08 pnpm check-types passa numa cópia limpa, antes de qualquer build", async () => {
+  const result = await run(jobCommands("check-types"));
+  assert.equal(result.code, 0, tail(result));
+});
+
+test("GATE-07 pnpm build passa e mantém dist/src/infra/main.js", async () => {
+  const result = await run(jobCommands("build"));
+  assert.equal(result.code, 0, tail(result));
+  assert.ok(existsSync(path.join(copy, "apps/api/dist/src/infra/main.js")));
+  assert.ok(existsSync(path.join(copy, "apps/web/.next/BUILD_ID")));
+  assert.ok(existsSync(path.join(copy, "packages/shared/dist/index.js")));
+});
 
 describe("testes e cobertura", { concurrency: true }, () => {
   for (const [app, spec] of [

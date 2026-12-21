@@ -76,3 +76,8 @@ test("GATE-06 os limites de cobertura de API e web são 80 nas quatro métricas"
     }
   }
 });
+
+test("GATE-07 GATE-08 o gate roda build e check-types da raiz", () => {
+  assert.match(commandsOf(checks.build), /^pnpm build$/m);
+  assert.match(commandsOf(checks["check-types"]), /^pnpm check-types$/m);
+});
