@@ -25,6 +25,8 @@ export abstract class BaseApiClient {
     "Content-Type": "application/json",
   };
   private refreshPromise: Promise<void> | null = null;
+  /** Quando true, uma requisição que volta 401 após um refresh não dispara outro. */
+  protected readonly refreshOncePerRequest: boolean = false;
 
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl;
@@ -36,6 +38,12 @@ export abstract class BaseApiClient {
   protected abstract manageRefreshResponse(
     refreshResponse: Response
   ): Promise<void>;
+
+  /** Chamado quando o refresh falha; deve lançar. */
+  protected async onRefreshFailure(error: unknown): Promise<never> {
+    this.clearAuthDataAndRedirect();
+    throw error;
+  }
 
   public async init(): Promise<this> {
     const token = await this.getStoredToken();
@@ -69,8 +77,7 @@ export abstract class BaseApiClient {
 
         await this.manageRefreshResponse(refreshResponse);
       } catch (error) {
-        this.clearAuthDataAndRedirect();
-        throw error;
+        await this.onRefreshFailure(error);
       } finally {
         this.refreshPromise = null;
       }
@@ -87,7 +94,8 @@ export abstract class BaseApiClient {
 
   private async request<T>(
     endpoint: string,
-    { params, ...options }: RequestOptions
+    { params, ...options }: RequestOptions,
+    isRetryAfterRefresh = false
   ): Promise<T> {
     if (this.refreshPromise) {
       await this.refreshPromise;
@@ -113,9 +121,20 @@ export abstract class BaseApiClient {
         response.status === HTTP_STATUS.unauthorized &&
         endpoint != UNIDASH_API_ROUTES.auth.login
       ) {
+        if (isRetryAfterRefresh && this.refreshOncePerRequest) {
+          return await this.onRefreshFailure(
+            new ApiResponseError(
+              "Unauthorized after refresh",
+              "Unauthorized",
+              HTTP_STATUS.unauthorized,
+              endpoint
+            )
+          );
+        }
+
         await this.refresh();
 
-        return await this.request<T>(endpoint, { params, ...options });
+        return await this.request<T>(endpoint, { params, ...options }, true);
       }
 
       const errorResponse = await response.json();
