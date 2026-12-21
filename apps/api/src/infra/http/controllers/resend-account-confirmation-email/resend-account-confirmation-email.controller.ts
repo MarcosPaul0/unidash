@@ -10,6 +10,7 @@ import {
   UsePipes,
 } from '@nestjs/common';
 import { Public } from '@/infra/auth/public';
+import { LimitByEmail } from '@/infra/rate-limit/limit-by-email';
 
 const resendAccountConfirmationEmailBodySchema = z.object({
   email: z.string().email(),
@@ -21,6 +22,7 @@ type ResendAccountConfirmationEmailBodySchema = z.infer<
 
 @Controller('/resend-confirmation-email')
 @Public()
+@LimitByEmail()
 export class ResendAccountConfirmationEmailController {
   constructor(
     private resendAccountConfirmationEmail: ResendAccountConfirmationEmailUseCase,

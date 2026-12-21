@@ -4,6 +4,7 @@ import { envSchema } from "./env/env";
 import { AuthModule } from "./auth/auth.module";
 import { HttpModule } from "./http/http.module";
 import { EnvModule } from "./env/env.module";
+import { RateLimitModule } from "./rate-limit/rate-limit.module";
 import { CronModule } from "@/jobs/cron/cron.module";
 
 @Module({
@@ -16,6 +17,7 @@ import { CronModule } from "@/jobs/cron/cron.module";
     HttpModule,
     EnvModule,
     CronModule,
+    RateLimitModule,
   ],
 })
 export class AppModule {}

@@ -7,6 +7,7 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { Public } from '@/infra/auth/public';
 import { EnvService } from '@/infra/env/env.service';
@@ -21,6 +22,8 @@ export class RefreshTokenController {
   @Patch()
   @HttpCode(200)
   @Public()
+  // O servidor web renova a sessão de vários usuários a partir do mesmo IP.
+  @SkipThrottle({ ip: true })
   async handle(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
