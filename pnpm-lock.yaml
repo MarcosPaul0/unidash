@@ -11,6 +11,9 @@ importers:
       turbo:
         specifier: ^2.11.17
         version: 2.11.17
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   apps/api:
     dependencies:
@@ -134,7 +137,7 @@ importers:
         version: 6.0.3
       '@vitest/coverage-v8':
         specifier: 4.0.15
-        version: 4.0.15(vitest@4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4))
+        version: 4.0.15(vitest@4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1))
       dotenv:
         specifier: ^16.6.1
         version: 16.6.1
@@ -146,7 +149,7 @@ importers:
         version: 5.5.4(@types/eslint@9.6.1)(eslint-config-prettier@10.2.0(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(prettier@3.10.3)
       eslint-plugin-vitest:
         specifier: ^0.5.4
-        version: 0.5.4(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)(vitest@4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4))
+        version: 0.5.4(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)(vitest@4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1))
       globals:
         specifier: ^16.0.0
         version: 16.5.0
@@ -176,10 +179,10 @@ importers:
         version: 1.5.9(@swc/core@1.15.5(@swc/helpers@0.5.24))(rollup@4.71.1)
       vite-tsconfig-paths:
         specifier: ^6.0.1
-        version: 6.0.1(typescript@5.9.3)(vite@7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))
+        version: 6.0.1(typescript@5.9.3)(vite@7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1))
       vitest:
         specifier: ^4.0.15
-        version: 4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)
+        version: 4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
 
   apps/web:
     dependencies:
@@ -318,7 +321,7 @@ importers:
         version: 19.1.5(@types/react@19.1.6)
       '@vitest/coverage-v8':
         specifier: 4.0.15
-        version: 4.0.15(vitest@4.0.15(@types/node@20.17.57)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4))
+        version: 4.0.15(vitest@4.0.15(@types/node@20.17.57)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1))
       eslint:
         specifier: ^9
         version: 9.39.5(jiti@2.7.0)
@@ -336,10 +339,10 @@ importers:
         version: 5.9.3
       vite-tsconfig-paths:
         specifier: ^6.0.1
-        version: 6.0.1(typescript@5.9.3)(vite@7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))
+        version: 6.0.1(typescript@5.9.3)(vite@7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1))
       vitest:
         specifier: ^4.0.15
-        version: 4.0.15(@types/node@20.17.57)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)
+        version: 4.0.15(@types/node@20.17.57)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
 
   packages/eslint-config:
     dependencies:
@@ -6978,6 +6981,11 @@ packages:
     resolution: {integrity: sha512-YgvUTfwqyc7UXVMrB+SImsVYSmTS8X/tSrtdNZMImM+n7+QTriRXyXim0mBrTXNeqzVF0KWGgHPeiyViFFrNDw==}
     engines: {node: '>=18'}
 
+  yaml@2.9.1:
+    resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
+    engines: {node: '>= 14.6'}
+    hasBin: true
+
   yargs-parser@21.1.1:
     resolution: {integrity: sha512-tVpsJW7DdjecAiFpbIB1e3qxIQsE6NoPc5/eTdrbbIC4h0LVsWhnoa3g+m2HclBIujHzsxZ4VJVA+GUuc2/LBw==}
     engines: {node: '>=12'}
@@ -9326,7 +9334,7 @@ snapshots:
   '@unrs/resolver-binding-win32-x64-msvc@1.13.0':
     optional: true
 
-  '@vitest/coverage-v8@4.0.15(vitest@4.0.15(@types/node@20.17.57)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4))':
+  '@vitest/coverage-v8@4.0.15(vitest@4.0.15(@types/node@20.17.57)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1))':
     dependencies:
       '@bcoe/v8-coverage': 1.0.2
       '@vitest/utils': 4.0.15
@@ -9339,11 +9347,11 @@ snapshots:
       obug: 2.2.1
       std-env: 3.10.0
       tinyrainbow: 3.2.1
-      vitest: 4.0.15(@types/node@20.17.57)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)
+      vitest: 4.0.15(@types/node@20.17.57)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
 
-  '@vitest/coverage-v8@4.0.15(vitest@4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4))':
+  '@vitest/coverage-v8@4.0.15(vitest@4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1))':
     dependencies:
       '@bcoe/v8-coverage': 1.0.2
       '@vitest/utils': 4.0.15
@@ -9356,7 +9364,7 @@ snapshots:
       obug: 2.2.1
       std-env: 3.10.0
       tinyrainbow: 3.2.1
-      vitest: 4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)
+      vitest: 4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
 
@@ -9369,21 +9377,21 @@ snapshots:
       chai: 6.3.0
       tinyrainbow: 3.2.1
 
-  '@vitest/mocker@4.0.15(vite@7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))':
+  '@vitest/mocker@4.0.15(vite@7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1))':
     dependencies:
       '@vitest/spy': 4.0.15
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
+      vite: 7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
 
-  '@vitest/mocker@4.0.15(vite@7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))':
+  '@vitest/mocker@4.0.15(vite@7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1))':
     dependencies:
       '@vitest/spy': 4.0.15
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
+      vite: 7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
 
   '@vitest/pretty-format@4.0.15':
     dependencies:
@@ -10698,8 +10706,8 @@ snapshots:
       '@typescript-eslint/parser': 8.76.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
       eslint: 9.39.5(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.10
-      eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))
-      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.76.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))
+      eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0)(eslint@9.39.5(jiti@2.7.0))
+      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0))
       eslint-plugin-jsx-a11y: 6.10.2(eslint@9.39.5(jiti@2.7.0))
       eslint-plugin-react: 7.37.5(eslint@9.39.5(jiti@2.7.0))
       eslint-plugin-react-hooks: 5.2.0(eslint@9.39.5(jiti@2.7.0))
@@ -10724,7 +10732,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)):
+  eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0)(eslint@9.39.5(jiti@2.7.0)):
     dependencies:
       '@nolyfill/is-core-module': 1.0.39
       debug: 4.4.3
@@ -10735,22 +10743,21 @@ snapshots:
       tinyglobby: 0.2.17
       unrs-resolver: 1.13.0
     optionalDependencies:
-      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.76.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))
+      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0))
     transitivePeerDependencies:
       - supports-color
 
-  eslint-module-utils@2.14.0(@typescript-eslint/parser@8.76.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)):
+  eslint-module-utils@2.14.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.10)(eslint@9.39.5(jiti@2.7.0)):
     dependencies:
       debug: 3.2.7
     optionalDependencies:
-      '@typescript-eslint/parser': 8.76.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+      '@typescript-eslint/parser': 8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
       eslint: 9.39.5(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.10
-      eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))
     transitivePeerDependencies:
       - supports-color
 
-  eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.76.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)):
+  eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0)):
     dependencies:
       '@rtsao/scc': 1.1.0
       array-includes: 3.2.1
@@ -10761,7 +10768,7 @@ snapshots:
       doctrine: 2.1.0
       eslint: 9.39.5(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.10
-      eslint-module-utils: 2.14.0(@typescript-eslint/parser@8.76.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))
+      eslint-module-utils: 2.14.0(@typescript-eslint/parser@8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.10)(eslint@9.39.5(jiti@2.7.0))
       hasown: 2.0.4
       is-core-module: 2.19.0
       is-glob: 4.0.3
@@ -10773,7 +10780,7 @@ snapshots:
       string.prototype.trimend: 1.0.10
       tsconfig-paths: 3.15.0
     optionalDependencies:
-      '@typescript-eslint/parser': 8.76.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+      '@typescript-eslint/parser': 8.50.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
     transitivePeerDependencies:
       - eslint-import-resolver-typescript
       - eslint-import-resolver-webpack
@@ -10834,12 +10841,12 @@ snapshots:
       string.prototype.matchall: 4.1.0
       string.prototype.repeat: 1.0.0
 
-  eslint-plugin-vitest@0.5.4(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)(vitest@4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)):
+  eslint-plugin-vitest@0.5.4(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)(vitest@4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       '@typescript-eslint/utils': 7.18.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
       eslint: 9.39.5(jiti@2.7.0)
     optionalDependencies:
-      vitest: 4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)
+      vitest: 4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
       - typescript
@@ -14005,29 +14012,29 @@ snapshots:
       d3-time: 3.1.1
       d3-timer: 3.0.2
 
-  vite-tsconfig-paths@6.0.1(typescript@5.9.3)(vite@7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)):
+  vite-tsconfig-paths@6.0.1(typescript@5.9.3)(vite@7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       debug: 4.4.3
       globrex: 0.1.2
       tsconfck: 3.1.6(typescript@5.9.3)
     optionalDependencies:
-      vite: 7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
+      vite: 7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
       - typescript
 
-  vite-tsconfig-paths@6.0.1(typescript@5.9.3)(vite@7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)):
+  vite-tsconfig-paths@6.0.1(typescript@5.9.3)(vite@7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       debug: 4.4.3
       globrex: 0.1.2
       tsconfck: 3.1.6(typescript@5.9.3)
     optionalDependencies:
-      vite: 7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
+      vite: 7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
       - typescript
 
-  vite@7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4):
+  vite@7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -14041,8 +14048,9 @@ snapshots:
       jiti: 2.7.0
       lightningcss: 1.33.0
       terser: 5.51.4
+      yaml: 2.9.1
 
-  vite@7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4):
+  vite@7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -14056,11 +14064,12 @@ snapshots:
       jiti: 2.7.0
       lightningcss: 1.33.0
       terser: 5.51.4
+      yaml: 2.9.1
 
-  vitest@4.0.15(@types/node@20.17.57)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4):
+  vitest@4.0.15(@types/node@20.17.57)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1):
     dependencies:
       '@vitest/expect': 4.0.15
-      '@vitest/mocker': 4.0.15(vite@7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))
+      '@vitest/mocker': 4.0.15(vite@7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1))
       '@vitest/pretty-format': 4.0.15
       '@vitest/runner': 4.0.15
       '@vitest/snapshot': 4.0.15
@@ -14077,7 +14086,7 @@ snapshots:
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.2.1
-      vite: 7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
+      vite: 7.3.8(@types/node@20.17.57)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 20.17.57
@@ -14095,10 +14104,10 @@ snapshots:
       - tsx
       - yaml
 
-  vitest@4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4):
+  vitest@4.0.15(@types/node@22.19.3)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@1.8.2))(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1):
     dependencies:
       '@vitest/expect': 4.0.15
-      '@vitest/mocker': 4.0.15(vite@7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))
+      '@vitest/mocker': 4.0.15(vite@7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1))
       '@vitest/pretty-format': 4.0.15
       '@vitest/runner': 4.0.15
       '@vitest/snapshot': 4.0.15
@@ -14115,7 +14124,7 @@ snapshots:
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.2.1
-      vite: 7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
+      vite: 7.3.8(@types/node@22.19.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 22.19.3
@@ -14364,6 +14373,8 @@ snapshots:
   y18n@5.0.8: {}
 
   yallist@5.0.0: {}
+
+  yaml@2.9.1: {}
 
   yargs-parser@21.1.1: {}
 
