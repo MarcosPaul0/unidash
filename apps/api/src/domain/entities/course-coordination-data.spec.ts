@@ -94,4 +94,60 @@ describe('CourseCoordinationData entity', () => {
     entity.meetingsByNde = 0;
     expect(entity.meetingsByNde).toBe(0);
   });
+
+  it('COV-11 should expose the value set in courseId', () => {
+    const entity = makeEntity();
+    const valueA = 'value-a';
+    const valueB = 'value-b';
+
+    entity.courseId = valueA;
+    expect(entity.courseId).toEqual(valueA);
+
+    entity.courseId = valueB;
+    expect(entity.courseId).toEqual(valueB);
+    entity.courseId = undefined as unknown as typeof valueB;
+    expect(entity.courseId).toEqual(valueB);
+  });
+
+  it('COV-11 should expose the value set in semester', () => {
+    const entity = makeEntity();
+    const valueA = 'first';
+    const valueB = 'second';
+
+    entity.semester = valueA;
+    expect(entity.semester).toEqual(valueA);
+
+    entity.semester = valueB;
+    expect(entity.semester).toEqual(valueB);
+    entity.semester = undefined as unknown as typeof valueB;
+    expect(entity.semester).toEqual(valueB);
+  });
+
+  it('COV-11 should expose the value set in academicActionPlans', () => {
+    const entity = makeEntity();
+    const valueA = 'value-a';
+    const valueB = 'value-b';
+
+    entity.academicActionPlans = valueA;
+    expect(entity.academicActionPlans).toEqual(valueA);
+
+    entity.academicActionPlans = valueB;
+    expect(entity.academicActionPlans).toEqual(valueB);
+    entity.academicActionPlans = undefined as unknown as typeof valueB;
+    expect(entity.academicActionPlans).toEqual(valueB);
+  });
+
+  it('COV-11 should expose the value set in administrativeActionPlans', () => {
+    const entity = makeEntity();
+    const valueA = 'value-a';
+    const valueB = 'value-b';
+
+    entity.administrativeActionPlans = valueA;
+    expect(entity.administrativeActionPlans).toEqual(valueA);
+
+    entity.administrativeActionPlans = valueB;
+    expect(entity.administrativeActionPlans).toEqual(valueB);
+    entity.administrativeActionPlans = undefined as unknown as typeof valueB;
+    expect(entity.administrativeActionPlans).toEqual(valueB);
+  });
 });

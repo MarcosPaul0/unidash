@@ -1,3 +1,4 @@
+import { makeCity } from 'test/factories/make-city';
 import { makeStudentIncomingData } from 'test/factories/make-student-incoming-data';
 
 function makeEntity() {
@@ -43,5 +44,117 @@ describe('StudentIncomingData entity', () => {
 
     entity.readPedagogicalProject = false;
     expect(entity.readPedagogicalProject).toBe(false);
+  });
+
+  it('COV-11 should expose the value set in semester', () => {
+    const entity = makeEntity();
+    const valueA = 'first';
+    const valueB = 'second';
+
+    entity.semester = valueA;
+    expect(entity.semester).toEqual(valueA);
+
+    entity.semester = valueB;
+    expect(entity.semester).toEqual(valueB);
+    entity.semester = undefined as unknown as typeof valueB;
+    expect(entity.semester).toEqual(valueB);
+  });
+
+  it('COV-11 should expose the value set in studentId', () => {
+    const entity = makeEntity();
+    const valueA = 'value-a';
+    const valueB = 'value-b';
+
+    entity.studentId = valueA;
+    expect(entity.studentId).toEqual(valueA);
+
+    entity.studentId = valueB;
+    expect(entity.studentId).toEqual(valueB);
+    entity.studentId = undefined as unknown as typeof valueB;
+    expect(entity.studentId).toEqual(valueB);
+  });
+
+  it('COV-11 should expose the value set in workExpectation', () => {
+    const entity = makeEntity();
+    const valueA = 'employmentContract';
+    const valueB = 'independentContractor';
+
+    entity.workExpectation = valueA;
+    expect(entity.workExpectation).toEqual(valueA);
+
+    entity.workExpectation = valueB;
+    expect(entity.workExpectation).toEqual(valueB);
+    entity.workExpectation = undefined as unknown as typeof valueB;
+    expect(entity.workExpectation).toEqual(valueB);
+  });
+
+  it('COV-11 should expose the value set in currentEducation', () => {
+    const entity = makeEntity();
+    const valueA = 'technicalInField';
+    const valueB = 'technicalOutField';
+
+    entity.currentEducation = valueA;
+    expect(entity.currentEducation).toEqual(valueA);
+
+    entity.currentEducation = valueB;
+    expect(entity.currentEducation).toEqual(valueB);
+    entity.currentEducation = undefined as unknown as typeof valueB;
+    expect(entity.currentEducation).toEqual(valueB);
+  });
+
+  it('COV-11 should expose the value set in cityId', () => {
+    const entity = makeEntity();
+    const valueA = 'value-a';
+    const valueB = 'value-b';
+
+    entity.cityId = valueA;
+    expect(entity.cityId).toEqual(valueA);
+
+    entity.cityId = valueB;
+    expect(entity.cityId).toEqual(valueB);
+    entity.cityId = undefined as unknown as typeof valueB;
+    expect(entity.cityId).toEqual(valueB);
+  });
+
+  it('COV-11 should expose the value set in city', () => {
+    const entity = makeEntity();
+    const valueA = makeCity();
+    const valueB = makeCity();
+
+    entity.city = valueA;
+    expect(entity.city).toBe(valueA);
+
+    entity.city = valueB;
+    expect(entity.city).toBe(valueB);
+    entity.city = undefined as unknown as typeof valueB;
+    expect(entity.city).toBe(valueB);
+  });
+
+  it('COV-11 should expose the value set in studentAssetData', () => {
+    const entity = makeEntity();
+    const valueA = [];
+    const valueB = [];
+
+    entity.studentAssetData = valueA;
+    expect(entity.studentAssetData).toBe(valueA);
+
+    entity.studentAssetData = valueB;
+    expect(entity.studentAssetData).toBe(valueB);
+    entity.studentAssetData = undefined as unknown as typeof valueB;
+    expect(entity.studentAssetData).toBe(valueB);
+  });
+
+  it('COV-11 should expose the value set in studentTechnologyData', () => {
+    const entity = makeEntity();
+    const valueA = [];
+    const valueB = [];
+
+    entity.studentTechnologyData = valueA;
+    expect(entity.studentTechnologyData).toBe(valueA);
+
+    entity.studentTechnologyData = valueB;
+    expect(entity.studentTechnologyData).toBe(valueB);
+    entity.studentTechnologyData = undefined as unknown as typeof valueB;
+    expect(entity.studentTechnologyData).toBe(valueB);
   });
 });

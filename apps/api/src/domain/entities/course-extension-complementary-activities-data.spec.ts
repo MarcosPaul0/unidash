@@ -64,4 +64,32 @@ describe('CourseExtensionComplementaryActivitiesData entity', () => {
     entity.participationInCollegiateBodies = 0;
     expect(entity.participationInCollegiateBodies).toBe(0);
   });
+
+  it('COV-11 should expose the value set in courseId', () => {
+    const entity = makeEntity();
+    const valueA = 'value-a';
+    const valueB = 'value-b';
+
+    entity.courseId = valueA;
+    expect(entity.courseId).toEqual(valueA);
+
+    entity.courseId = valueB;
+    expect(entity.courseId).toEqual(valueB);
+    entity.courseId = undefined as unknown as typeof valueB;
+    expect(entity.courseId).toEqual(valueB);
+  });
+
+  it('COV-11 should expose the value set in semester', () => {
+    const entity = makeEntity();
+    const valueA = 'first';
+    const valueB = 'second';
+
+    entity.semester = valueA;
+    expect(entity.semester).toEqual(valueA);
+
+    entity.semester = valueB;
+    expect(entity.semester).toEqual(valueB);
+    entity.semester = undefined as unknown as typeof valueB;
+    expect(entity.semester).toEqual(valueB);
+  });
 });
