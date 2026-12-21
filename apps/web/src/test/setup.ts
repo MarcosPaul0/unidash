@@ -47,6 +47,29 @@ afterEach(() => {
 
 if (typeof window !== "undefined") {
   await import("@testing-library/jest-dom/vitest");
+
+  // APIs de layout que o jsdom não implementa e o Radix/Recharts usam.
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  globalThis.ResizeObserver ??= ResizeObserverStub as never;
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.setPointerCapture ??= () => {};
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as never;
+
   const { cleanup } = await import("@testing-library/react");
 
   afterEach(() => {
