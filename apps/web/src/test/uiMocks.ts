@@ -10,12 +10,14 @@ export const routerMock = {
 
 export const searchParamsMock = { current: new URLSearchParams() };
 export const pathnameMock = { current: "/dashboard" };
+export const paramsMock: { current: Record<string, string> } = { current: {} };
 
 /** Módulo falso de `next/navigation` para `vi.mock`. */
 export const nextNavigationModule = {
   useRouter: () => routerMock,
   usePathname: () => pathnameMock.current,
   useSearchParams: () => searchParamsMock.current,
+  useParams: () => paramsMock.current,
   redirect: vi.fn(),
 };
 
@@ -36,4 +38,5 @@ export function resetUiMocks() {
   nextNavigationModule.redirect.mockReset();
   searchParamsMock.current = new URLSearchParams();
   pathnameMock.current = "/dashboard";
+  paramsMock.current = {};
 }
