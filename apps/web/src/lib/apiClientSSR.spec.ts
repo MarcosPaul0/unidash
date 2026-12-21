@@ -183,6 +183,36 @@ describe("ApiSSRClient refresh", () => {
     expect(calls.filter(isRefresh)).toHaveLength(1);
   });
 
+  it("REFRESH-09 does not refresh again when a 401 for the old token arrives after the refresh finished", async () => {
+    const calls: FetchCall[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit = {}) => {
+        const call = { url: String(url), init };
+        calls.push(call);
+        if (isRefresh(call)) {
+          return json({ accessToken: NEW_ACCESS_TOKEN }, 200);
+        }
+        if (authorizationOf(call) === `Bearer ${NEW_ACCESS_TOKEN}`) {
+          return json({ items: ["ok"] }, 200);
+        }
+        if (call.url.startsWith(`${API_URL}/slow`)) {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        return unauthorized();
+      })
+    );
+    const client = await createApiSSRClient();
+
+    const results = await Promise.all([
+      client.get<{ items: string[] }>("/fast"),
+      client.get<{ items: string[] }>("/slow"),
+    ]);
+
+    expect(results).toEqual([{ items: ["ok"] }, { items: ["ok"] }]);
+    expect(calls.filter(isRefresh)).toHaveLength(1);
+  });
+
   it("REFRESH-10 rejects with the /login redirect when the refresh responds 401", async () => {
     stubApi({ refreshReply: () => unauthorized() });
     const client = await createApiSSRClient();

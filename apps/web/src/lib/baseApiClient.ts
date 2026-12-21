@@ -110,6 +110,7 @@ export abstract class BaseApiClient {
     };
 
     const searchParams = params ? new URLSearchParams(params) : "";
+    const sentAuthorization = this.currentAuthorization();
 
     const response = await fetch(
       `${this.baseUrl}${endpoint}?${searchParams}`,
@@ -132,7 +133,14 @@ export abstract class BaseApiClient {
           );
         }
 
-        await this.refresh();
+        // O token já foi renovado por outra requisição enquanto esta estava em voo.
+        const tokenRenewedMeanwhile =
+          this.refreshOncePerRequest &&
+          this.currentAuthorization() !== sentAuthorization;
+
+        if (!tokenRenewedMeanwhile) {
+          await this.refresh();
+        }
 
         return await this.request<T>(endpoint, { params, ...options }, true);
       }
@@ -149,6 +157,10 @@ export abstract class BaseApiClient {
 
     const textResponse = await response.text();
     return this.response<T>(textResponse);
+  }
+
+  private currentAuthorization(): string | undefined {
+    return (this.headers as Record<string, string>).Authorization;
   }
 
   public setAuthorizationWithBearerToken(token: string): void {
