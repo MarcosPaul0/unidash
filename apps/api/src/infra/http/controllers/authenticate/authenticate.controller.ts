@@ -12,7 +12,7 @@ import { z } from "zod";
 import { AuthenticateUserUseCase } from "@/domain/application/use-cases/authenticate-user/authenticate-user";
 import { WrongCredentialsError } from "@/domain/application/use-cases/errors/wrong-credentials-error";
 import { Public } from "@/infra/auth/public";
-import { Response } from "express";
+import type { Response } from "express";
 import { EnvService } from "@/infra/env/env.service";
 
 const authenticateBodySchema = z.object({

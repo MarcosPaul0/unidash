@@ -54,7 +54,7 @@ export function EditCourseInternshipDataForm({
       cityId: courseInternshipData.cityId,
       conclusionTimeInDays: courseInternshipData.conclusionTimeInDays,
       employmentType: courseInternshipData.employmentType,
-      enterpriseCnpj: courseInternshipData.enterpriseCnpj,
+      enterpriseCnpj: courseInternshipData.enterpriseCnpj ?? "",
       role: courseInternshipData.role,
       studentMatriculation: courseInternshipData.studentMatriculation,
     },

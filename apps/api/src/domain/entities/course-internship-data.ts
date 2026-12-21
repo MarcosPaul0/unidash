@@ -9,7 +9,7 @@ export { EMPLOYMENT_TYPE, type EmploymentType };
 
 export interface CourseInternshipDataProps extends CourseDataProps {
   studentMatriculation: string;
-  enterpriseCnpj: string;
+  enterpriseCnpj: string | null;
   role: string;
   conclusionTimeInDays: number;
   employmentType: EmploymentType;
@@ -38,8 +38,8 @@ export class CourseInternshipData extends CourseData<CourseInternshipDataProps> 
     return this.props.enterpriseCnpj;
   }
 
-  set enterpriseCnpj(enterpriseCnpj: string) {
-    if (!enterpriseCnpj) {
+  set enterpriseCnpj(enterpriseCnpj: string | null) {
+    if (enterpriseCnpj === undefined) {
       return;
     }
 

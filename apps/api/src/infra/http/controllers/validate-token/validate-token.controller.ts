@@ -6,7 +6,7 @@ import {
   Req,
 } from '@nestjs/common';
 import { ValidateTokenUseCase } from '@/domain/application/use-cases/validate-token/validate-token';
-import { Request } from 'express';
+import type { Request } from 'express';
 
 @Controller('/validate-token')
 export class ValidateTokenController {

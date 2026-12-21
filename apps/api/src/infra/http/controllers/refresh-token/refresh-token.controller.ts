@@ -7,7 +7,7 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { Public } from '@/infra/auth/public';
 import { EnvService } from '@/infra/env/env.service';
 

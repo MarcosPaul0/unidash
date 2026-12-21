@@ -57,7 +57,7 @@ export function CourseInternshipDataTable({
 
             <TableCell>{data.cityName}</TableCell>
 
-            <TableCell>{data.enterpriseCnpj}</TableCell>
+            <TableCell>{data.enterpriseCnpj ?? "--"}</TableCell>
 
             <TableCell>{data.role}</TableCell>
 
