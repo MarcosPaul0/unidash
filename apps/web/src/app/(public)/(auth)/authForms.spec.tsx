@@ -62,6 +62,15 @@ describe("LoginForm", () => {
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 
+  it("FIX-19 asks to wait a minute when the API refuses too many sign-in attempts", async () => {
+    vi.spyOn(AuthCSService, "auth").mockRejectedValue(new ApiResponseError("Too Many Requests", undefined as never, 429, "/sessions"));
+
+    await signInWith("joao@unifei.edu.br", "wrong");
+
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("Muitas tentativas. Aguarde um minuto e tente novamente."));
+    expect(routerMock.push).not.toHaveBeenCalled();
+  });
+
   it("WEB-19 does not call the API with an invalid e-mail", async () => {
     const auth = vi.spyOn(AuthCSService, "auth").mockResolvedValue({ accessToken: "x" } as never);
 
@@ -98,6 +107,17 @@ describe("ForgotPasswordForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Recuperar senha" }));
 
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("Email inválido!"));
+  });
+
+  it("FIX-19 asks to wait a minute when the API refuses too many recovery requests", async () => {
+    vi.spyOn(AuthCSService, "forgotPassword").mockRejectedValue(new ApiResponseError("Too Many Requests", undefined as never, 429, "/forgot-password"));
+    render(<ForgotPasswordForm />);
+
+    await userEvent.type(screen.getByLabelText("E-mail"), "ana@unifei.edu.br");
+    await userEvent.click(screen.getByRole("button", { name: "Recuperar senha" }));
+
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("Muitas tentativas. Aguarde um minuto e tente novamente."));
+    expect(toastMock.success).not.toHaveBeenCalled();
   });
 
   it("WEB-19 shows the schema message and does not send an invalid e-mail", async () => {
