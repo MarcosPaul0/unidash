@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -57,7 +58,7 @@ test("GATE-03 Quality Gate só passa com todas as verificações em sucesso", ()
 test("GATE-04 usa só leitura de contents e nenhum segredo", () => {
   assert.deepEqual(workflow.permissions, { contents: "read" });
   for (const job of Object.values(workflow.jobs)) assert.equal(job.permissions, undefined);
-  assert.doesNotMatch(workflowText, /secrets\s*[.[]|github\.token|pull_request_target/);
+  assert.doesNotMatch(workflowText, /\$\{\{[^}]*\bsecrets\b|github\.token|pull_request_target/);
 });
 
 test("GATE-05 GATE-06 o job de testes roda a suíte com cobertura de API e web", () => {
@@ -149,4 +150,145 @@ test("GATE-13 o PR e a máquina local usam o mesmo comando, teto e escopo", () =
   const config = JSON.parse(read(".jscpd.json"));
   assert.equal(config.threshold, 16);
   assert.deepEqual(config.path, ["apps/api/src", "apps/web/src", "packages/shared/src"]);
+});
+
+/** Roda os passos de auditoria do workflow contra um registro npm falso com um único aviso. */
+async function runAudit(t, severity) {
+  const dir = mkdtempSync(path.join(tmpdir(), "unidash-audit-"));
+  const counts = { info: 0, low: 0, moderate: 0, high: 0, critical: 0, [severity]: 1 };
+  const advisory = {
+    id: 1,
+    title: "Aviso de teste",
+    module_name: "probe",
+    severity,
+    vulnerable_versions: "<2.0.0",
+    patched_versions: ">=2.0.0",
+    url: "https://example.com/aviso",
+    findings: [{ version: "1.0.0", paths: [".>probe"] }],
+  };
+  const server = createServer((_, response) => {
+    response.setHeader("content-type", "application/json");
+    response.end(
+      JSON.stringify({
+        actions: [],
+        advisories: { 1: advisory },
+        muted: [],
+        metadata: { vulnerabilities: counts, dependencies: 1, totalDependencies: 1 },
+      }),
+    );
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const { packageManager, scripts } = JSON.parse(read("package.json"));
+  writeFileSync(
+    path.join(dir, "package.json"),
+    JSON.stringify({ name: "probe-root", packageManager, scripts, dependencies: { probe: "1.0.0" } }),
+  );
+  writeFileSync(path.join(dir, ".npmrc"), `registry=http://127.0.0.1:${server.address().port}/\n`);
+  writeFileSync(
+    path.join(dir, "pnpm-lock.yaml"),
+    `lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      probe:
+        specifier: 1.0.0
+        version: 1.0.0
+packages:
+  probe@1.0.0:
+    resolution: {integrity: sha512-AAAA}
+snapshots:
+  probe@1.0.0: {}
+`,
+  );
+  const steps = commandsOf(checks.audit).split("\n").filter((line) => line.startsWith("pnpm audit"));
+  assert.equal(steps.length, 2);
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !/^(npm|pnpm)_/i.test(key)),
+  );
+  const results = [];
+  for (const step of steps) {
+    results.push(
+      await new Promise((resolve) => {
+        execFile("bash", ["-e", "-c", step], { cwd: dir, env }, (error, stdout, stderr) =>
+          resolve({ code: error ? error.code : 0, output: stdout + stderr }),
+        );
+      }),
+    );
+  }
+  return { list: results[0], block: results[1] };
+}
+
+test("GATE-14 uma vulnerabilidade crítica em produção reprova", async (t) => {
+  const { block } = await runAudit(t, "critical");
+  assert.notEqual(block.code, 0, block.output);
+  assert.match(block.output, /Aviso de teste/);
+});
+
+test("GATE-15 vulnerabilidade alta, moderada ou baixa passa e aparece no log", async (t) => {
+  for (const severity of ["high", "moderate", "low"]) {
+    const { list, block } = await runAudit(t, severity);
+    assert.equal(list.code, 0, list.output);
+    assert.match(list.output, /Aviso de teste/);
+    assert.match(list.output, new RegExp(severity));
+    assert.equal(block.code, 0, block.output);
+  }
+});
+
+/** Repositório temporário com um commit base e um commit de PR com o conteúdo dado. */
+function runSecretScan(t, { before = "", content, range }) {
+  const dir = mkdtempSync(path.join(tmpdir(), "unidash-secrets-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) =>
+    execFileSync(
+      "git",
+      ["-c", "user.name=gate", "-c", "user.email=gate@example.com", "-c", "commit.gpgsign=false", ...args],
+      { cwd: dir, encoding: "utf8" },
+    ).trim();
+  const commit = (file, text) => {
+    writeFileSync(path.join(dir, file), text);
+    git("add", "-A");
+    git("commit", "-q", "-m", file);
+    return git("rev-parse", "HEAD");
+  };
+  git("init", "-q");
+  const base = commit("base.txt", `base\n${before}`);
+  const head = commit("config.ts", content);
+  const args = range ?? [base, head];
+  const script = path.join(root, ".github/quality-gate/scan-secrets.sh");
+  const { status, stdout, stderr } = spawnSync(script, args, { cwd: dir, encoding: "utf8" });
+  return { code: status, output: stdout + stderr };
+}
+
+// Montado em tempo de execução para este arquivo não conter um segredo.
+const secret = ["ghp", "R4nd0mT0k3nV4lu3F0rG4t3Pr0b3Xy7Zq9Lk"].join("_");
+
+test("GATE-16 GATE-17 um segredo num commit do PR reprova, com o valor oculto no log", (t) => {
+  const { code: status, output } = runSecretScan(t, { content: `const token = "${secret}";\n` });
+  assert.equal(status, 1, output);
+  assert.match(output, /config\.ts/);
+  assert.match(output, /REDACTED/);
+  assert.ok(!output.includes(secret), "o segredo apareceu no log");
+});
+
+test("GATE-16 só os commits do PR contam, e um intervalo inválido reprova", (t) => {
+  const clean = runSecretScan(t, { before: `token = "${secret}"\n`, content: "export {};\n" });
+  assert.equal(clean.code, 0, clean.output);
+  const invalid = runSecretScan(t, { content: "export {};\n", range: ["deadbeef", "HEAD"] });
+  assert.notEqual(invalid.code, 0);
+  const empty = runSecretScan(t, { content: "export {};\n", range: ["HEAD", "HEAD"] });
+  assert.notEqual(empty.code, 0);
+});
+
+test("GATE-16 o gate examina do commit base ao commit final do PR, com o histórico completo", () => {
+  const [checkout, scan] = checks.secrets.steps;
+  assert.equal(checkout.with["fetch-depth"], 0);
+  assert.equal(scan.run, '.github/quality-gate/scan-secrets.sh "$BASE_SHA" "$HEAD_SHA"');
+  assert.deepEqual(scan.env, {
+    BASE_SHA: "${{ github.event.pull_request.base.sha }}",
+    HEAD_SHA: "${{ github.event.pull_request.head.sha }}",
+  });
 });

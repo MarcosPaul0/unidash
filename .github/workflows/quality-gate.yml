@@ -70,12 +70,40 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm duplication
 
+  audit:
+    name: Vulnerabilidades
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Listar todas as vulnerabilidades (não bloqueia)
+        run: pnpm audit --prod || true
+      - name: Reprovar vulnerabilidades críticas
+        run: pnpm audit:prod
+
+  secrets:
+    name: Segredos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: .github/quality-gate/scan-secrets.sh "$BASE_SHA" "$HEAD_SHA"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
   # Único check obrigatório no ruleset. Todo job novo entra em `needs`.
   quality-gate:
     name: Quality Gate
     # Sem always(), uma falha faria este job ser pulado, e o GitHub trata job pulado como sucesso.
     if: always()
-    needs: [tests, lint, check-types, build, duplication]
+    needs: [tests, lint, check-types, build, duplication, audit, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

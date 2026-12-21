@@ -42,7 +42,7 @@
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "dayjs": "^1.11.19",
-    "handlebars": "^4.7.8",
+    "handlebars": "^4.7.10",
     "nestjs-command": "^3.1.5",
     "nodemailer": "^7.0.11",
     "passport-jwt": "^4.0.1",
