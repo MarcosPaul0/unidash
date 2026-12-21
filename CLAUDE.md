@@ -29,7 +29,13 @@ pnpm lint
 pnpm test             # unit tests (Vitest)
 pnpm test:e2e         # API e2e tests
 pnpm check-types
+pnpm test:cov         # unit tests + 80% coverage thresholds
+pnpm duplication      # jscpd, max 16% duplicated lines (.jscpd.json)
+pnpm audit:prod       # fails on critical advisories in production deps
+pnpm test:gate        # tests of the PR quality gate itself
 ```
+
+PRs to `develop` and `main` must pass the quality gate (`.github/workflows/quality-gate.yml`), which runs all of the above plus a secret scan.
 
 Single package: `pnpm --filter @repo/api <script>` (e.g. `pnpm --filter @repo/api test -- <pattern>`).
 

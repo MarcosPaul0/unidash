@@ -292,3 +292,27 @@ test("GATE-16 o gate examina do commit base ao commit final do PR, com o histór
     HEAD_SHA: "${{ github.event.pull_request.head.sha }}",
   });
 });
+
+test("GATE-18 o ruleset exige PR e Quality Gate em main e develop, sem aprovação nem bypass", () => {
+  const ruleset = JSON.parse(read(".github/rulesets/quality-gate.json"));
+  assert.equal(ruleset.enforcement, "active");
+  assert.equal(ruleset.target, "branch");
+  assert.deepEqual(ruleset.bypass_actors, []);
+  assert.deepEqual(ruleset.conditions.ref_name, {
+    include: ["refs/heads/main", "refs/heads/develop"],
+    exclude: [],
+  });
+  const rules = Object.fromEntries(ruleset.rules.map((rule) => [rule.type, rule.parameters]));
+  assert.equal(rules.pull_request.required_approving_review_count, 0);
+  // 15368 é o GitHub Actions: outro app não consegue publicar um check com o mesmo nome.
+  assert.deepEqual(rules.required_status_checks.required_status_checks, [
+    { context: gate.name, integration_id: 15368 },
+  ]);
+});
+
+test("GATE-19 o README documenta o comando que aplica o ruleset", () => {
+  assert.match(
+    read("README.md"),
+    /gh api repos\/\{owner\}\/\{repo\}\/rulesets --method POST --input \.github\/rulesets\/quality-gate\.json/,
+  );
+});

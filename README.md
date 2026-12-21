@@ -123,3 +123,31 @@ docker compose up --build
 
 - O frontend estará disponível em `http://localhost:3000`.
 - Após o build inicial, os próximos `up` serão significativamente mais rápidos.
+
+---
+
+# ✅ Quality Gate de Pull Request
+
+Todo PR para `develop` ou `main` roda o workflow `.github/workflows/quality-gate.yml`. O check **Quality Gate** só fica verde quando todas as verificações passam:
+
+| Verificação | Critério | Comando local |
+| --- | --- | --- |
+| Testes e cobertura | Testes unitários da API e do web passando, com 80% ou mais de linhas, statements, funções e branches | `pnpm test:cov` |
+| Lint | Nenhum erro de ESLint (avisos não bloqueiam) | `pnpm lint` |
+| Tipos | Nenhum erro de TypeScript | `pnpm check-types` |
+| Build | `shared`, API e web compilando | `pnpm build` |
+| Duplicação | No máximo 16% de linhas duplicadas, sem contar testes | `pnpm duplication` |
+| Vulnerabilidades | Nenhuma vulnerabilidade crítica nas dependências de produção | `pnpm audit:prod` |
+| Segredos | Nenhum segredo nos commits do PR | `.github/quality-gate/scan-secrets.sh origin/develop HEAD` (Linux x64) |
+
+- Para corrigir o lint da API automaticamente, use `pnpm --filter @repo/api lint:fix`.
+- O teto de duplicação fica em `.jscpd.json`. Reduza-o conforme o código for refatorado.
+- Ao mudar o próprio gate, rode `pnpm test:gate` e `node --test .github/quality-gate/clean-checkout.test.mjs`.
+
+### 🔒 Bloqueio do merge
+
+O ruleset `.github/rulesets/quality-gate.json` exige PR e o check **Quality Gate** em `main` e `develop`, sem exceção para administradores. Aplique-o uma única vez, depois que o workflow estiver nas duas branches:
+
+```bash
+gh api repos/{owner}/{repo}/rulesets --method POST --input .github/rulesets/quality-gate.json
+```
