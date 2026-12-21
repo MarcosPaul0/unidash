@@ -43,7 +43,7 @@ function pdfWithText(text: string) {
 
 describe('Upload Incoming Students', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
 
     inMemoryStudentsRepository = new InMemoryStudentsRepository();
@@ -288,5 +288,93 @@ describe('Upload Incoming Students', () => {
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(NotAllowedError);
     expect(inMemoryStudentsRepository.items).toHaveLength(0);
+  });
+
+  it('COV-15 should turn into regular students only the incoming students of the uploaded course', async () => {
+    pdfWithText(INCOMING_STUDENTS_REPORT_2026);
+    const previousIncoming = makeStudent({
+      courseId: 'course-1',
+      type: 'incomingStudent',
+    });
+    const otherCourseIncoming = makeStudent({
+      courseId: 'course-2',
+      type: 'incomingStudent',
+    });
+    inMemoryStudentsRepository.items.push(previousIncoming, otherCourseIncoming);
+
+    const result = await sut.execute({
+      data: {
+        clearIncomingStudents: true,
+        courseId: 'course-1',
+        incomingStudentsBuffer: Buffer.from('pdf'),
+      },
+      sessionUser: makeSessionUser(makeAdmin()),
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(previousIncoming.type).toBe('regularStudent');
+    expect(otherCourseIncoming.type).toBe('incomingStudent');
+  });
+
+  it('COV-15 should finish turning the previous incoming students into regular students before registering the uploaded ones', async () => {
+    pdfWithText(INCOMING_STUDENTS_REPORT_2026);
+    const previousIncoming = makeStudent({
+      courseId: 'course-1',
+      type: 'incomingStudent',
+    });
+    inMemoryStudentsRepository.items.push(previousIncoming);
+
+    const typesWhenFirstUploadedStudentIsCreated: string[] = [];
+    const originalCreate = inMemoryStudentsRepository.create.bind(
+      inMemoryStudentsRepository
+    );
+    inMemoryStudentsRepository.create = async (student) => {
+      if (typesWhenFirstUploadedStudentIsCreated.length === 0) {
+        typesWhenFirstUploadedStudentIsCreated.push(previousIncoming.type);
+      }
+      await originalCreate(student);
+    };
+    let saveManyFinished = false;
+    const originalSaveMany = inMemoryStudentsRepository.saveMany.bind(
+      inMemoryStudentsRepository
+    );
+    inMemoryStudentsRepository.saveMany = async (students) => {
+      await new Promise((resolve) => setImmediate(resolve));
+      await originalSaveMany(students);
+      saveManyFinished = true;
+    };
+
+    const result = await sut.execute({
+      data: {
+        clearIncomingStudents: true,
+        courseId: 'course-1',
+        incomingStudentsBuffer: Buffer.from('pdf'),
+      },
+      sessionUser: makeSessionUser(makeAdmin()),
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(saveManyFinished).toBe(true);
+    expect(typesWhenFirstUploadedStudentIsCreated).toEqual(['regularStudent']);
+  });
+
+  it('COV-15 should keep the incoming students of the course when clearIncomingStudents is false', async () => {
+    pdfWithText(INCOMING_STUDENTS_REPORT_2026);
+    const previousIncoming = makeStudent({
+      courseId: 'course-1',
+      type: 'incomingStudent',
+    });
+    inMemoryStudentsRepository.items.push(previousIncoming);
+
+    await sut.execute({
+      data: {
+        clearIncomingStudents: false,
+        courseId: 'course-1',
+        incomingStudentsBuffer: Buffer.from('pdf'),
+      },
+      sessionUser: makeSessionUser(makeAdmin()),
+    });
+
+    expect(previousIncoming.type).toBe('incomingStudent');
   });
 });
