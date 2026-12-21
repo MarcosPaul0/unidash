@@ -47,10 +47,6 @@ export class DeleteCourseTeacherWorkloadDataUseCase {
       return left(authorization.value);
     }
 
-    if (teacherWorkloadData.teacher?.id.toString() !== sessionUser.id) {
-      left(new NotAllowedError());
-    }
-
     await this.teacherWorkloadDataRepository.delete(teacherWorkloadData);
 
     return right({});

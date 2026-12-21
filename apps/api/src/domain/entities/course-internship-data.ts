@@ -75,7 +75,7 @@ export class CourseInternshipData extends CourseData<CourseInternshipDataProps> 
   }
 
   set conclusionTimeInDays(conclusionTimeInDays: number) {
-    if (!conclusionTimeInDays) {
+    if (conclusionTimeInDays === null || conclusionTimeInDays === undefined) {
       return;
     }
 

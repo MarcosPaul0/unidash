@@ -70,7 +70,7 @@ export class InMemoryTeachersRepository implements TeachersRepository {
     const currentPage = (page - 1) * itemsPerPage;
     const totalItemsToTake = page * itemsPerPage;
 
-    var teachersWithFilters = this.teachers;
+    let teachersWithFilters = this.teachers;
 
     if (filters?.isActive !== undefined) {
       teachersWithFilters = teachersWithFilters.filter(
@@ -108,7 +108,7 @@ export class InMemoryTeachersRepository implements TeachersRepository {
     const currentPage = (page - 1) * itemsPerPage;
     const totalItemsToTake = page * itemsPerPage;
 
-    var teachersWithFilters = this.teachers;
+    let teachersWithFilters = this.teachers;
 
     teachersWithFilters = teachersWithFilters.filter((teacher) =>
       this.teacherCourses

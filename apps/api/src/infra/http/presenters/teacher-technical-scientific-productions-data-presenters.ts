@@ -4,9 +4,7 @@ export class TeacherTechnicalScientificProductionsDataPresenter {
   static toHTTP(
     teacherTechnicalScientificProductionsData: TeacherTechnicalScientificProductionsData,
   ) {
-    const teacherData = Boolean(
-      teacherTechnicalScientificProductionsData?.teacher,
-    )
+    const teacherData = teacherTechnicalScientificProductionsData?.teacher
       ? {
           teacherName: teacherTechnicalScientificProductionsData.teacher!.name,
           teacherEmail:

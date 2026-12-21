@@ -12,7 +12,7 @@ export class ActiveStudentsByIngress extends Entity<ActiveStudentsByIngressProps
   }
 
   set ingressYear(ingressYear: number) {
-    if (!ingressYear) {
+    if (ingressYear === null || ingressYear === undefined) {
       return;
     }
 
@@ -24,7 +24,7 @@ export class ActiveStudentsByIngress extends Entity<ActiveStudentsByIngressProps
   }
 
   set numberOfStudents(numberOfStudents: number) {
-    if (!numberOfStudents) {
+    if (numberOfStudents === null || numberOfStudents === undefined) {
       return;
     }
 

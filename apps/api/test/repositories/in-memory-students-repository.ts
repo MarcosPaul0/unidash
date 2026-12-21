@@ -2,6 +2,7 @@ import { Pagination } from "@/core/pagination/pagination";
 import {
   StudentsRepository,
   FindAllStudents,
+  FindAllStudentsFilters,
 } from "@/domain/application/repositories/students-repository";
 import { Student } from "@/domain/entities/student";
 
@@ -40,13 +41,31 @@ export class InMemoryStudentsRepository implements StudentsRepository {
     return student;
   }
 
-  async findAll({ page, itemsPerPage }: Pagination): Promise<FindAllStudents> {
+  async findAll(
+    pagination?: Pagination,
+    filters?: FindAllStudentsFilters
+  ): Promise<FindAllStudents> {
+    const filteredStudents = this.items.filter(
+      (item) =>
+        (filters?.courseId ? item.courseId === filters.courseId : true) &&
+        (filters?.type ? item.type === filters.type : true)
+    );
+
+    if (!pagination) {
+      return {
+        students: filteredStudents,
+        totalItems: filteredStudents.length,
+        totalPages: 1,
+      };
+    }
+
+    const { page, itemsPerPage } = pagination;
     const currentPage = (page - 1) * itemsPerPage;
     const totalItemsToTake = page * itemsPerPage;
 
-    const students = this.items.slice(currentPage, totalItemsToTake);
-    const totalItems = this.items.length;
-    const totalPages = Math.ceil(this.items.length / itemsPerPage);
+    const students = filteredStudents.slice(currentPage, totalItemsToTake);
+    const totalItems = filteredStudents.length;
+    const totalPages = Math.ceil(filteredStudents.length / itemsPerPage);
 
     return {
       students,
@@ -61,8 +80,18 @@ export class InMemoryStudentsRepository implements StudentsRepository {
     this.items[itemIndex] = student;
   }
 
+  async saveMany(students: Student[]): Promise<void> {
+    for (const student of students) {
+      await this.save(student);
+    }
+  }
+
   async create(student: Student) {
     this.items.push(student);
+  }
+
+  async createMany(students: Student[]): Promise<void> {
+    this.items.push(...students);
   }
 
   async delete(student: Student): Promise<void> {

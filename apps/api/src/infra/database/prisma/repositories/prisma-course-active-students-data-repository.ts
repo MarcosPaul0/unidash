@@ -180,7 +180,7 @@ export class PrismaCourseActiveStudentsDataRepository
       courseActiveStudentsData,
     );
 
-    var courseActiveStudentsDataId = courseActiveStudentsData.id.toString();
+    const courseActiveStudentsDataId = courseActiveStudentsData.id.toString();
 
     await this.prisma.courseActiveStudentsData.update({
       where: {

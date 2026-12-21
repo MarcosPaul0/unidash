@@ -6,7 +6,7 @@ import { InMemoryAccountActivationTokensRepository } from "test/repositories/in-
 import { FakeNotificationSender } from "test/notification-sender/fake-notification-sender";
 import { MockInstance } from "vitest";
 import { InMemoryUsersRepository } from "test/repositories/in-memory-users-repository";
-import { SendAccountActivationNotificationParams } from "../../notification-sender/notification-sender";
+import { SendIncomingStudentRegistrationNotificationParams } from "../../notification-sender/notification-sender";
 import { USER_ACTION_TOKEN_TYPE } from "@/domain/entities/user-action-token";
 import { AuthorizationService } from "@/infra/authorization/authorization.service";
 import { InMemoryTeacherCoursesRepository } from "test/repositories/in-memory-teacher-courses-repository";
@@ -14,6 +14,8 @@ import { makeTeacherCourse } from "test/factories/make-teacher-course";
 import { makeUser } from "test/factories/make-user";
 import { NotAllowedError } from "@/core/errors/errors/not-allowed-error";
 import { makeSessionUser } from "test/factories/make-session-user";
+import { InMemoryRegisterStudentIncomingDataTokensRepository } from "test/repositories/in-memory-register-student-incoming-data-tokens-repository";
+import { makeFakeEnvService } from "test/env/fake-env-service";
 
 let inMemoryUsersRepository: InMemoryUsersRepository;
 let inMemoryTeacherCoursesRepository: InMemoryTeacherCoursesRepository;
@@ -22,8 +24,9 @@ let inMemoryAccountActivationTokensRepository: InMemoryAccountActivationTokensRe
 let fakeHasher: FakeHasher;
 let notificationSender: FakeNotificationSender;
 let authorizationService: AuthorizationService;
-let sendAccountActivationNotificationSpy: MockInstance<
-  (request: SendAccountActivationNotificationParams) => Promise<void>
+let inMemoryRegisterStudentIncomingDataTokensRepository: InMemoryRegisterStudentIncomingDataTokensRepository;
+let sendIncomingStudentRegistrationNotificationSpy: MockInstance<
+  (request: SendIncomingStudentRegistrationNotificationParams) => Promise<void>
 >;
 
 let sut: RegisterStudentUseCase;
@@ -41,9 +44,12 @@ describe("Register Student", () => {
       inMemoryTeacherCoursesRepository
     );
 
-    sendAccountActivationNotificationSpy = vi.spyOn(
+    inMemoryRegisterStudentIncomingDataTokensRepository =
+      new InMemoryRegisterStudentIncomingDataTokensRepository();
+
+    sendIncomingStudentRegistrationNotificationSpy = vi.spyOn(
       notificationSender,
-      "sendAccountActivationNotification"
+      "sendIncomingStudentRegistrationNotification"
     );
 
     sut = new RegisterStudentUseCase(
@@ -52,7 +58,9 @@ describe("Register Student", () => {
       inMemoryAccountActivationTokensRepository,
       fakeHasher,
       notificationSender,
-      authorizationService
+      authorizationService,
+      inMemoryRegisterStudentIncomingDataTokensRepository,
+      makeFakeEnvService({ JWT_INCOMING_STUDENT_EXPIRATION_DAYS: 7 })
     );
   });
 
@@ -76,7 +84,6 @@ describe("Register Student", () => {
       student: {
         name: "John Doe",
         email: "johndoe@example.com",
-        password: "123456",
         matriculation: "1231231234",
         courseId: teacherCourse.course.id.toString(),
         type: "incomingStudent",
@@ -110,7 +117,6 @@ describe("Register Student", () => {
       student: {
         name: "John Doe",
         email: "johndoe@example.com",
-        password: "123456",
         matriculation: "1231231234",
         courseId: teacherCourse.course.id.toString(),
         type: "incomingStudent",
@@ -118,7 +124,7 @@ describe("Register Student", () => {
       sessionUser: makeSessionUser(teacherUser),
     });
 
-    const hashedPassword = await fakeHasher.hash("123456");
+    const hashedPassword = await fakeHasher.hash(FakeHasher.GENERATED_PASSWORD);
 
     expect(result.isRight()).toBe(true);
     expect(inMemoryStudentsRepository.items[0].password).toEqual(
@@ -157,7 +163,6 @@ describe("Register Student", () => {
       student: {
         name: "John Doe",
         email: "johndoe@example.com",
-        password: "123456",
         matriculation: "1231231234",
         courseId: teacherCourse.course.id.toString(),
         type: "incomingStudent",
@@ -189,7 +194,6 @@ describe("Register Student", () => {
       student: {
         name: "John Doe",
         email: "johndoe@example.com",
-        password: "123456",
         matriculation: "1231231234",
         courseId: teacherCourse.course.id.toString(),
         type: "incomingStudent",
@@ -197,13 +201,13 @@ describe("Register Student", () => {
       sessionUser: makeSessionUser(teacherUser),
     });
 
-    expect(sendAccountActivationNotificationSpy).toHaveBeenCalledOnce();
-    expect(sendAccountActivationNotificationSpy).toHaveBeenCalledWith({
-      activationToken: expect.any(String),
-      user: expect.objectContaining({
-        name: "John Doe",
-        email: "johndoe@example.com",
-      }),
+    expect(sendIncomingStudentRegistrationNotificationSpy).toHaveBeenCalledOnce();
+    expect(sendIncomingStudentRegistrationNotificationSpy).toHaveBeenCalledWith({
+      name: "John Doe",
+      email: "johndoe@example.com",
+      password: FakeHasher.GENERATED_PASSWORD,
+      incomingStudentToken:
+        inMemoryRegisterStudentIncomingDataTokensRepository.items[0].token,
     });
 
     expect(inMemoryAccountActivationTokensRepository.items[0]).toEqual(
@@ -235,7 +239,6 @@ describe("Register Student", () => {
       student: {
         name: "John Doe",
         email: "johndoe@example.com",
-        password: "123456",
         matriculation: "1231231234",
         courseId: teacherCourse.course.id.toString(),
         type: "incomingStudent",
@@ -267,7 +270,6 @@ describe("Register Student", () => {
       student: {
         name: "John Doe",
         email: "johndoe@example.com",
-        password: "123456",
         matriculation: "1231231234",
         courseId: "fake-course-id",
         type: "incomingStudent",

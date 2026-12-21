@@ -1,6 +1,6 @@
 import { Pagination } from '@/core/pagination/pagination';
 import { Teacher } from '../../entities/teacher';
-import { TeacherCourse, TeacherRole } from '../../entities/teacher-course';
+import { TeacherCourse } from '../../entities/teacher-course';
 
 export type FindAllTeachers = {
   teachers: Teacher[];

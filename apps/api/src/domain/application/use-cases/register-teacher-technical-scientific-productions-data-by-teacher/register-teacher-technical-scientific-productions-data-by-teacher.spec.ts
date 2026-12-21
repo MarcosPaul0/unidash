@@ -1,11 +1,9 @@
 import { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import { InMemoryTeacherCoursesRepository } from 'test/repositories/in-memory-teacher-courses-repository';
 import { AuthorizationService } from '@/infra/authorization/authorization.service';
-import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 import { makeStudent } from 'test/factories/make-student';
 import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
 import { RegisterTeacherTechnicalScientificProductionsDataByTeacherUseCase } from './register-teacher-technical-scientific-productions-data-by-teacher';
-import { makeCourse } from 'test/factories/make-course';
 import { makeSessionUser } from 'test/factories/make-session-user';
 import { makeTeacher } from 'test/factories/make-teacher';
 import { InMemoryTeacherTechnicalScientificProductionsDataRepository } from 'test/repositories/in-memory-teacher-technical-scientific-productions-data-repository';
@@ -58,7 +56,6 @@ describe('Register Teacher Technical Scientific Productions Data By Teacher', ()
 
   it('should not be able to register teacher technical scientific productions data if already exists', async () => {
     const teacher = makeTeacher({}, new UniqueEntityId('teacher-1'));
-    const course = makeCourse({}, new UniqueEntityId('course-1'));
     const newTeacherTechnicalScientificProductionsData =
       makeTeacherTechnicalScientificProductionsData(
         {

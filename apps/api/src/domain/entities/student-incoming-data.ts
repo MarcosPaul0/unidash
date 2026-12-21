@@ -54,7 +54,7 @@ export class StudentIncomingData extends Entity<StudentIncomingDataProps> {
   }
 
   set year(year: number) {
-    if (!year) {
+    if (year === null || year === undefined) {
       return;
     }
 
@@ -153,7 +153,7 @@ export class StudentIncomingData extends Entity<StudentIncomingDataProps> {
   }
 
   set nocturnalPreference(nocturnalPreference: boolean) {
-    if (!nocturnalPreference) {
+    if (nocturnalPreference === null || nocturnalPreference === undefined) {
       return;
     }
 
@@ -165,7 +165,7 @@ export class StudentIncomingData extends Entity<StudentIncomingDataProps> {
   }
 
   set knowRelatedCourseDifference(knowRelatedCourseDifference: boolean) {
-    if (!knowRelatedCourseDifference) {
+    if (knowRelatedCourseDifference === null || knowRelatedCourseDifference === undefined) {
       return;
     }
 
@@ -177,7 +177,7 @@ export class StudentIncomingData extends Entity<StudentIncomingDataProps> {
   }
 
   set readPedagogicalProject(readPedagogicalProject: boolean) {
-    if (!readPedagogicalProject) {
+    if (readPedagogicalProject === null || readPedagogicalProject === undefined) {
       return;
     }
 

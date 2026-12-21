@@ -5,6 +5,8 @@ import { makeSessionUser } from 'test/factories/make-session-user';
 import { makeAdmin } from 'test/factories/make-admin';
 import { InMemoryCourseTeachingComplementaryActivitiesDataRepository } from 'test/repositories/in-memory-course-teaching-complementary-activities-data-repository';
 import { makeCourseTeachingComplementaryActivitiesData } from 'test/factories/make-course-teaching-complementary-activities-data';
+import { makeStudent } from 'test/factories/make-student';
+import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
 
 let inMemoryCourseTeachingComplementaryActivitiesDataRepository: InMemoryCourseTeachingComplementaryActivitiesDataRepository;
 let inMemoryTeacherCoursesRepository: InMemoryTeacherCoursesRepository;
@@ -110,5 +112,15 @@ describe('Find All Course Teaching Complementary Activities Data', () => {
       totalItems: 1,
       totalPages: 1,
     });
+  });
+
+  it('COV-08 should return NotAllowedError when the session user is a student', async () => {
+    const result = await sut.execute({
+      courseId: 'course-1',
+      sessionUser: makeSessionUser(makeStudent()),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(NotAllowedError);
   });
 });

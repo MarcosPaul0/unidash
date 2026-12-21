@@ -5,6 +5,9 @@ import { makeSessionUser } from 'test/factories/make-session-user';
 import { makeAdmin } from 'test/factories/make-admin';
 import { makeTeacherSupervisedCompletionWorkData } from 'test/factories/make-teacher-supervised-completion-work-data';
 import { InMemoryTeacherSupervisedCompletionWorkDataRepository } from 'test/repositories/in-memory-teacher-supervised-completion-work-data-repository';
+import { makeStudent } from 'test/factories/make-student';
+import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
+import { makeTeacherCourse } from 'test/factories/make-teacher-course';
 
 let inMemoryTeacherSupervisedCompletionWorkDataRepository: InMemoryTeacherSupervisedCompletionWorkDataRepository;
 let inMemoryTeacherCoursesRepository: InMemoryTeacherCoursesRepository;
@@ -107,6 +110,82 @@ describe('Find All Teacher Supervised Completion Work Data', () => {
       teacherSupervisedCompletionWorkData: [
         teacherSupervisedCompletionWorkData3,
       ],
+      totalItems: 1,
+      totalPages: 1,
+    });
+  });
+
+  it('COV-08 should return NotAllowedError when the session user is a student', async () => {
+    const result = await sut.execute({
+      courseId: 'course-1',
+      sessionUser: makeSessionUser(makeStudent()),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(NotAllowedError);
+  });
+
+  it('COV-07 should return all the course data to the work completion manager teacher', async () => {
+    const teacherCourse = makeTeacherCourse({
+      teacherRole: 'workCompletionManagerTeacher',
+    });
+    inMemoryTeacherCoursesRepository.teacherCourses.push(teacherCourse);
+
+    const ownData = makeTeacherSupervisedCompletionWorkData({
+      courseId: teacherCourse.courseId,
+      teacherId: teacherCourse.teacherId,
+    });
+    const otherTeacherData = makeTeacherSupervisedCompletionWorkData({
+      courseId: teacherCourse.courseId,
+      teacherId: 'other-teacher',
+    });
+    inMemoryTeacherSupervisedCompletionWorkDataRepository.teacherSupervisedCompletionWorkData.push(
+      ownData,
+      otherTeacherData
+    );
+
+    const result = await sut.execute({
+      courseId: teacherCourse.courseId,
+      pagination: { page: 1, itemsPerPage: 10 },
+      filters: {},
+      sessionUser: makeSessionUser(teacherCourse.teacher),
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(result.value).toEqual({
+      teacherSupervisedCompletionWorkData: [ownData, otherTeacherData],
+      totalItems: 2,
+      totalPages: 1,
+    });
+  });
+
+  it('COV-07 should return only the own data of a teacher to a teacher without the work completion manager role', async () => {
+    const teacherCourse = makeTeacherCourse({ teacherRole: 'normalTeacher' });
+    inMemoryTeacherCoursesRepository.teacherCourses.push(teacherCourse);
+
+    const ownData = makeTeacherSupervisedCompletionWorkData({
+      courseId: teacherCourse.courseId,
+      teacherId: teacherCourse.teacherId,
+    });
+    const otherTeacherData = makeTeacherSupervisedCompletionWorkData({
+      courseId: teacherCourse.courseId,
+      teacherId: 'other-teacher',
+    });
+    inMemoryTeacherSupervisedCompletionWorkDataRepository.teacherSupervisedCompletionWorkData.push(
+      ownData,
+      otherTeacherData
+    );
+
+    const result = await sut.execute({
+      courseId: teacherCourse.courseId,
+      pagination: { page: 1, itemsPerPage: 10 },
+      filters: {},
+      sessionUser: makeSessionUser(teacherCourse.teacher),
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(result.value).toEqual({
+      teacherSupervisedCompletionWorkData: [ownData],
       totalItems: 1,
       totalPages: 1,
     });

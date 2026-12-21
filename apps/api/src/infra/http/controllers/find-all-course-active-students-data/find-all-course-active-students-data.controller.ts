@@ -1,13 +1,10 @@
 import {
-  Body,
   Controller,
   Get,
   HttpCode,
   Param,
   Query,
-  UsePipes,
 } from '@nestjs/common';
-import { Public } from '@/infra/auth/public';
 import z from 'zod';
 import { ZodValidationPipe } from '../../pipes/zod-validation-pipe';
 import { SEMESTER } from '@/domain/entities/course-data';

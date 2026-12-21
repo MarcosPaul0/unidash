@@ -14,7 +14,7 @@ export class CourseStudentsData extends CourseData<CourseStudentsDataProps> {
   }
 
   set entrants(entrants: number) {
-    if (!entrants) {
+    if (entrants === null || entrants === undefined) {
       return;
     }
 
@@ -26,7 +26,7 @@ export class CourseStudentsData extends CourseData<CourseStudentsDataProps> {
   }
 
   set vacancies(vacancies: number) {
-    if (!vacancies) {
+    if (vacancies === null || vacancies === undefined) {
       return;
     }
 
@@ -38,7 +38,7 @@ export class CourseStudentsData extends CourseData<CourseStudentsDataProps> {
   }
 
   set subscribers(subscribers: number) {
-    if (!subscribers) {
+    if (subscribers === null || subscribers === undefined) {
       return;
     }
 

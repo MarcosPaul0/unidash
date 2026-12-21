@@ -20,7 +20,7 @@ export class CourseTeachingComplementaryActivitiesData extends CourseData<Course
   }
 
   set subjectMonitoring(subjectMonitoring: number) {
-    if (!subjectMonitoring) {
+    if (subjectMonitoring === null || subjectMonitoring === undefined) {
       return;
     }
 
@@ -32,7 +32,7 @@ export class CourseTeachingComplementaryActivitiesData extends CourseData<Course
   }
 
   set sponsorshipOfNewStudents(sponsorshipOfNewStudents: number) {
-    if (!sponsorshipOfNewStudents) {
+    if (sponsorshipOfNewStudents === null || sponsorshipOfNewStudents === undefined) {
       return;
     }
 
@@ -44,7 +44,7 @@ export class CourseTeachingComplementaryActivitiesData extends CourseData<Course
   }
 
   set providingTraining(providingTraining: number) {
-    if (!providingTraining) {
+    if (providingTraining === null || providingTraining === undefined) {
       return;
     }
 
@@ -56,7 +56,7 @@ export class CourseTeachingComplementaryActivitiesData extends CourseData<Course
   }
 
   set coursesInTheArea(coursesInTheArea: number) {
-    if (!coursesInTheArea) {
+    if (coursesInTheArea === null || coursesInTheArea === undefined) {
       return;
     }
 
@@ -68,7 +68,7 @@ export class CourseTeachingComplementaryActivitiesData extends CourseData<Course
   }
 
   set coursesOutsideTheArea(coursesOutsideTheArea: number) {
-    if (!coursesOutsideTheArea) {
+    if (coursesOutsideTheArea === null || coursesOutsideTheArea === undefined) {
       return;
     }
 
@@ -80,7 +80,7 @@ export class CourseTeachingComplementaryActivitiesData extends CourseData<Course
   }
 
   set electivesDisciplines(electivesDisciplines: number) {
-    if (!electivesDisciplines) {
+    if (electivesDisciplines === null || electivesDisciplines === undefined) {
       return;
     }
 
@@ -92,7 +92,7 @@ export class CourseTeachingComplementaryActivitiesData extends CourseData<Course
   }
 
   set complementaryCoursesInTheArea(complementaryCoursesInTheArea: number) {
-    if (!complementaryCoursesInTheArea) {
+    if (complementaryCoursesInTheArea === null || complementaryCoursesInTheArea === undefined) {
       return;
     }
 
@@ -104,7 +104,7 @@ export class CourseTeachingComplementaryActivitiesData extends CourseData<Course
   }
 
   set preparationForTest(preparationForTest: number) {
-    if (!preparationForTest) {
+    if (preparationForTest === null || preparationForTest === undefined) {
       return;
     }
 

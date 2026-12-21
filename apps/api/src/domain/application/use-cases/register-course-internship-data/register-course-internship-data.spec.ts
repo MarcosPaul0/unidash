@@ -18,6 +18,7 @@ import { makeSessionUser } from "test/factories/make-session-user";
 import { CourseInternshipDataAlreadyExistsError } from "../errors/course-internship-data-already-exists-error";
 import { makeCourseInternshipData } from "test/factories/make-course-internship-data";
 import { InMemoryCitiesRepository } from "test/repositories/in-memory-cities-repository";
+import { InvalidStudentForCourseDataError } from "../errors/invalid-student-for-course-data-error";
 
 let inMemoryCoursesRepository: InMemoryCoursesRepository;
 let inMemoryCitiesRepository: InMemoryCitiesRepository;
@@ -253,5 +254,69 @@ describe("Register Course Internship Data", () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).instanceOf(NotAllowedError);
+  });
+
+  it("COV-06 should return ResourceNotFoundError when the course does not exist", async () => {
+    inMemoryTeachersRepository.teachers.push(
+      makeTeacher({}, new UniqueEntityId("advisor-1"))
+    );
+    inMemoryCitiesRepository.cities.push(
+      makeCity({}, new UniqueEntityId("city-1"))
+    );
+
+    const result = await sut.execute({
+      courseInternshipData: {
+        courseId: "non-existent-course",
+        year: 2025,
+        semester: "first",
+        advisorId: "advisor-1",
+        cityId: "city-1",
+        conclusionTimeInDays: 10,
+        employmentType: "employmentContract",
+        enterpriseCnpj: "fake-cnpj",
+        role: "fake-role",
+        studentMatriculation: "fake-matriculation",
+      },
+      sessionUser: makeSessionUser(makeAdmin()),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+    expect(inMemoryCourseInternshipDataRepository.courseInternshipData).toHaveLength(0);
+  });
+
+  it("COV-06 should return InvalidStudentForCourseDataError when the matriculation belongs to a student of another course", async () => {
+    inMemoryCoursesRepository.courses.push(
+      makeCourse({}, new UniqueEntityId("course-1"))
+    );
+    inMemoryTeachersRepository.teachers.push(
+      makeTeacher({}, new UniqueEntityId("advisor-1"))
+    );
+    inMemoryCitiesRepository.cities.push(
+      makeCity({}, new UniqueEntityId("city-1"))
+    );
+    inMemoryStudentsRepository.items.push(
+      makeStudent({ matriculation: "student-matriculation", courseId: "course-2" })
+    );
+
+    const result = await sut.execute({
+      courseInternshipData: {
+        courseId: "course-1",
+        year: 2025,
+        semester: "first",
+        advisorId: "advisor-1",
+        cityId: "city-1",
+        conclusionTimeInDays: 10,
+        employmentType: "employmentContract",
+        enterpriseCnpj: "fake-cnpj",
+        role: "fake-role",
+        studentMatriculation: "student-matriculation",
+      },
+      sessionUser: makeSessionUser(makeAdmin()),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(InvalidStudentForCourseDataError);
+    expect(inMemoryCourseInternshipDataRepository.courseInternshipData).toHaveLength(0);
   });
 });

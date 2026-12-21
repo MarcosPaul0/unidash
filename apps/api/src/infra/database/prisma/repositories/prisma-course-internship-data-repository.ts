@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import { Semester } from '@/domain/entities/course-data';
 import { Pagination } from '@/core/pagination/pagination';
 import { FindForIndicatorsFilter } from '@/domain/application/repositories/course-coordination-data-repository';
 import {

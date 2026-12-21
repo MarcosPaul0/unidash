@@ -1,12 +1,9 @@
 import { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import { InMemoryTeacherCoursesRepository } from 'test/repositories/in-memory-teacher-courses-repository';
 import { AuthorizationService } from '@/infra/authorization/authorization.service';
-import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 import { makeStudent } from 'test/factories/make-student';
 import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
 import { RegisterTeacherResearchAndExtensionProjectsDataByTeacherUseCase } from './register-teacher-research-and-extension-projects-data-by-teacher';
-import { InMemoryCoursesRepository } from 'test/repositories/in-memory-courses-repository';
-import { makeCourse } from 'test/factories/make-course';
 import { makeSessionUser } from 'test/factories/make-session-user';
 import { makeTeacher } from 'test/factories/make-teacher';
 import { InMemoryTeacherResearchAndExtensionProjectsDataRepository } from 'test/repositories/in-memory-teacher-research-and-extension-projects-data-repository';
@@ -56,7 +53,6 @@ describe('Register Teacher Research And Extension Projects Data By Teacher', () 
 
   it('should not be able to register teacher research and extension projects data if already exists', async () => {
     const teacher = makeTeacher({}, new UniqueEntityId('teacher-1'));
-    const course = makeCourse({}, new UniqueEntityId('course-1'));
     const newTeacherResearchAndExtensionProjectsData =
       makeTeacherResearchAndExtensionProjectsData(
         {

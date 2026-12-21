@@ -5,6 +5,8 @@ import { makeSessionUser } from 'test/factories/make-session-user';
 import { makeAdmin } from 'test/factories/make-admin';
 import { InMemoryCourseTeacherWorkloadDataRepository } from 'test/repositories/in-memory-course-teacher-workload-data-repository';
 import { makeCourseTeacherWorkloadData } from 'test/factories/make-course-teacher-workload-data';
+import { makeStudent } from 'test/factories/make-student';
+import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
 
 let inMemoryCourseTeacherWorkloadDataRepository: InMemoryCourseTeacherWorkloadDataRepository;
 let inMemoryTeacherCoursesRepository: InMemoryTeacherCoursesRepository;
@@ -102,5 +104,15 @@ describe('Find All Course Teacher Workload Data', () => {
       totalItems: 1,
       totalPages: 1,
     });
+  });
+
+  it('COV-08 should return NotAllowedError when the session user is a student', async () => {
+    const result = await sut.execute({
+      courseId: 'course-1',
+      sessionUser: makeSessionUser(makeStudent()),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(NotAllowedError);
   });
 });

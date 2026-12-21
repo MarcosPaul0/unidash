@@ -17,7 +17,7 @@ export class CourseRegistrationLockData extends CourseData<CourseRegistrationLoc
   }
 
   set difficultyInDiscipline(difficultyInDiscipline: number) {
-    if (!difficultyInDiscipline) {
+    if (difficultyInDiscipline === null || difficultyInDiscipline === undefined) {
       return;
     }
 
@@ -29,7 +29,7 @@ export class CourseRegistrationLockData extends CourseData<CourseRegistrationLoc
   }
 
   set workload(workload: number) {
-    if (!workload) {
+    if (workload === null || workload === undefined) {
       return;
     }
 
@@ -41,7 +41,7 @@ export class CourseRegistrationLockData extends CourseData<CourseRegistrationLoc
   }
 
   set teacherMethodology(teacherMethodology: number) {
-    if (!teacherMethodology) {
+    if (teacherMethodology === null || teacherMethodology === undefined) {
       return;
     }
 
@@ -53,7 +53,7 @@ export class CourseRegistrationLockData extends CourseData<CourseRegistrationLoc
   }
 
   set incompatibilityWithWork(incompatibilityWithWork: number) {
-    if (!incompatibilityWithWork) {
+    if (incompatibilityWithWork === null || incompatibilityWithWork === undefined) {
       return;
     }
 
@@ -65,7 +65,7 @@ export class CourseRegistrationLockData extends CourseData<CourseRegistrationLoc
   }
 
   set lossOfInterest(lossOfInterest: number) {
-    if (!lossOfInterest) {
+    if (lossOfInterest === null || lossOfInterest === undefined) {
       return;
     }
 
@@ -77,7 +77,7 @@ export class CourseRegistrationLockData extends CourseData<CourseRegistrationLoc
   }
 
   set other(other: number) {
-    if (!other) {
+    if (other === null || other === undefined) {
       return;
     }
 

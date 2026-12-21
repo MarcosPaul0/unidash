@@ -6,13 +6,12 @@ import { UserAlreadyExistsError } from "../errors/user-already-exists-error";
 import { NotificationSender } from "../../notification-sender/notification-sender";
 import { AccountActivationTokensRepository } from "../../repositories/account-activation-tokens-repository";
 import dayjs from "dayjs";
-import { randomBytes, randomUUID } from "crypto";
+import { randomUUID } from "crypto";
 import { UsersRepository } from "../../repositories/users-repository";
 import { Student, StudentType } from "@/domain/entities/student";
 import { AccountActivationToken } from "@/domain/entities/account-activation-token";
 import { SessionUser } from "@/domain/entities/user";
 import { AuthorizationService } from "@/infra/authorization/authorization.service";
-import { TokenEncrypter } from "../../cryptography/token-encrypter";
 import { RegisterStudentIncomingDataTokensRepository } from "../../repositories/register-student-incoming-data-tokens-repository";
 import { EnvService } from "@/infra/env/env.service";
 import { RegisterStudentIncomingDataToken } from "@/domain/entities/register-student-incoming-data-token";
@@ -96,7 +95,7 @@ export class RegisterStudentUseCase {
     );
 
     if (type === "incomingStudent") {
-      var registerStudentIncomingDataInDays = Number(
+      const registerStudentIncomingDataInDays = Number(
         this.envService.get("JWT_INCOMING_STUDENT_EXPIRATION_DAYS")
       );
 

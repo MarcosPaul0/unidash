@@ -4,7 +4,6 @@ import { ZodValidationPipe } from '../../pipes/zod-validation-pipe';
 import { SEMESTER } from '@/domain/entities/course-data';
 import { SessionUser } from '@/domain/entities/user';
 import { CurrentUser } from '@/infra/auth/current-user-decorator';
-import { FindAllTeacherSupervisedCompletionWorkDataUseCase } from '@/domain/application/use-cases/find-all-teacher-supervised-completion-work-data/find-all-teacher-supervised-completion-work-data';
 import { TeacherSupervisedCompletionWorkDataPresenter } from '../../presenters/teacher-supervised-completion-work-data-presenters';
 import { FindAllTeacherSupervisedCompletionWorkDataForTeacherUseCase } from '@/domain/application/use-cases/find-all-teacher-supervised-completion-work-data-for-teacher/find-all-teacher-supervised-completion-work-data-for-teacher';
 

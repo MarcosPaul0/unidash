@@ -5,7 +5,6 @@ import {
   FindAllCourseInternshipData,
   FindAllCourseInternshipDataFilter,
 } from '@/domain/application/repositories/course-internship-data-repository';
-import { Semester } from '@/domain/entities/course-data';
 import { CourseInternshipData } from '@/domain/entities/course-internship-data';
 
 export class InMemoryCourseInternshipDataRepository

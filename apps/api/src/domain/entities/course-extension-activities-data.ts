@@ -21,7 +21,7 @@ export class CourseExtensionActivitiesData extends CourseData<CourseExtensionAct
   }
 
   set specialProjects(specialProjects: number) {
-    if (!specialProjects) {
+    if (specialProjects === null || specialProjects === undefined) {
       return;
     }
 
@@ -33,7 +33,7 @@ export class CourseExtensionActivitiesData extends CourseData<CourseExtensionAct
   }
 
   set participationInCompetitions(participationInCompetitions: number) {
-    if (!participationInCompetitions) {
+    if (participationInCompetitions === null || participationInCompetitions === undefined) {
       return;
     }
 
@@ -45,7 +45,7 @@ export class CourseExtensionActivitiesData extends CourseData<CourseExtensionAct
   }
 
   set entrepreneurshipAndInnovation(entrepreneurshipAndInnovation: number) {
-    if (!entrepreneurshipAndInnovation) {
+    if (entrepreneurshipAndInnovation === null || entrepreneurshipAndInnovation === undefined) {
       return;
     }
 
@@ -57,7 +57,7 @@ export class CourseExtensionActivitiesData extends CourseData<CourseExtensionAct
   }
 
   set eventOrganization(eventOrganization: number) {
-    if (!eventOrganization) {
+    if (eventOrganization === null || eventOrganization === undefined) {
       return;
     }
 
@@ -69,7 +69,7 @@ export class CourseExtensionActivitiesData extends CourseData<CourseExtensionAct
   }
 
   set externalInternship(externalInternship: number) {
-    if (!externalInternship) {
+    if (externalInternship === null || externalInternship === undefined) {
       return;
     }
 
@@ -81,7 +81,7 @@ export class CourseExtensionActivitiesData extends CourseData<CourseExtensionAct
   }
 
   set cultureAndExtensionProjects(cultureAndExtensionProjects: number) {
-    if (!cultureAndExtensionProjects) {
+    if (cultureAndExtensionProjects === null || cultureAndExtensionProjects === undefined) {
       return;
     }
 
@@ -93,7 +93,7 @@ export class CourseExtensionActivitiesData extends CourseData<CourseExtensionAct
   }
 
   set semiannualProjects(semiannualProjects: number) {
-    if (!semiannualProjects) {
+    if (semiannualProjects === null || semiannualProjects === undefined) {
       return;
     }
 
@@ -105,7 +105,7 @@ export class CourseExtensionActivitiesData extends CourseData<CourseExtensionAct
   }
 
   set workNonGovernmentalOrganization(workNonGovernmentalOrganization: number) {
-    if (!workNonGovernmentalOrganization) {
+    if (workNonGovernmentalOrganization === null || workNonGovernmentalOrganization === undefined) {
       return;
     }
 
@@ -118,7 +118,7 @@ export class CourseExtensionActivitiesData extends CourseData<CourseExtensionAct
   }
 
   set juniorCompanies(juniorCompanies: number) {
-    if (!juniorCompanies) {
+    if (juniorCompanies === null || juniorCompanies === undefined) {
       return;
     }
 

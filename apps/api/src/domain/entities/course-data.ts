@@ -33,7 +33,7 @@ export class CourseData<Props = unknown> extends Entity<
   }
 
   set year(year: number) {
-    if (!year) {
+    if (year === null || year === undefined) {
       return;
     }
 

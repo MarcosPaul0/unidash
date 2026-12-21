@@ -14,6 +14,7 @@ Reference for where code lives in the UniDash monorepo. Follow these conventions
 │  ├─ eslint-config/        # @repo/eslint-config — shared ESLint configs (base, nest, next, library)
 │  └─ typescript-config/    # @repo/typescript-config — shared tsconfigs (base, nestjs, nextjs, library)
 ├─ docs/                    # Requirements, diagrams, prototypes, ER model (Portuguese)
+├─ .github/                 # PR quality gate: workflows/, actions/setup, quality-gate/ (tests + scripts), rulesets/
 ├─ .claude/                 # Claude Code rules and skills
 ├─ package.json             # Root scripts (all delegate to turbo)
 ├─ pnpm-workspace.yaml

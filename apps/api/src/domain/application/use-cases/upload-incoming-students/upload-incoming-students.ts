@@ -63,7 +63,7 @@ export class UploadIncomingStudentsUseCase {
     }
 
     if (data.clearIncomingStudents) {
-      this.setIncomingStudentsToRegularStudent();
+      await this.setIncomingStudentsToRegularStudent(data.courseId);
     }
 
     const currentYear = new Date().getFullYear();
@@ -109,10 +109,13 @@ export class UploadIncomingStudentsUseCase {
     });
   }
 
-  private async setIncomingStudentsToRegularStudent(): Promise<void> {
+  private async setIncomingStudentsToRegularStudent(
+    courseId: string
+  ): Promise<void> {
     const currentIncomingStudents = await this.studentsRepository.findAll(
       undefined,
       {
+        courseId,
         type: "incomingStudent",
       }
     );
@@ -146,7 +149,7 @@ export class UploadIncomingStudentsUseCase {
       await this.studentsRepository.create(incomingStudent);
       incomingStudentsCreated.push(incomingStudent);
 
-      var registerStudentIncomingDataInDays = Number(
+      const registerStudentIncomingDataInDays = Number(
         this.envService.get("JWT_INCOMING_STUDENT_EXPIRATION_DAYS")
       );
 

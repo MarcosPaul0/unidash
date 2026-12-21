@@ -57,7 +57,7 @@ export class StudentExtractorService {
     normalizedText = normalizedText.replace(/^\n/gm, "");
     normalizedText = normalizedText.replace(/^([\d]+)([\p{L}])/gmu, "$1\n$2");
     normalizedText = normalizedText.replace(
-      /^(\([\d]{2}\))([a-zA-Z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-]+$)/gm,
+      /^(\([\d]{2}\))([a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-]+$)/gm,
       "$1\n$2"
     );
 
@@ -162,6 +162,12 @@ export class StudentExtractorService {
             }
           } else if (cellPhone.includes("@")) {
             currentStudent.email = cellPhone;
+          } else if (
+            lineIndex + 1 < lines.length &&
+            lines[lineIndex + 1].includes("@")
+          ) {
+            lineIndex++;
+            currentStudent.email = lines[lineIndex];
           }
         }
       }

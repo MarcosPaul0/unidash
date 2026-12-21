@@ -29,7 +29,7 @@ export class TeacherSupervisedCompletionWorkData extends CourseData<TeacherSuper
   }
 
   set approved(approved: number) {
-    if (!approved) {
+    if (approved === null || approved === undefined) {
       return;
     }
 
@@ -41,7 +41,7 @@ export class TeacherSupervisedCompletionWorkData extends CourseData<TeacherSuper
   }
 
   set failed(failed: number) {
-    if (!failed) {
+    if (failed === null || failed === undefined) {
       return;
     }
 

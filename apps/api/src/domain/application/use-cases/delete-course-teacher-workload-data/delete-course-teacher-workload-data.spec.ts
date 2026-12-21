@@ -126,4 +126,53 @@ describe("Delete Course Teacher Workload Data", () => {
     expect(result.isLeft()).toBe(true);
     expect(result.value).instanceOf(NotAllowedError);
   });
+
+  it("COV-14 should let the course manager teacher delete the workload data of another teacher of the course", async () => {
+    const managerTeacher = makeTeacher({}, new UniqueEntityId("teacher-1"));
+    const otherTeacher = makeTeacher({}, new UniqueEntityId("teacher-2"));
+    const course = makeCourse({}, new UniqueEntityId("course-1"));
+    inMemoryTeacherCoursesRepository.teacherCourses.push(
+      makeTeacherCourse({
+        course,
+        teacher: managerTeacher,
+        teacherRole: "courseManagerTeacher",
+      })
+    );
+    inMemoryCourseTeacherWorkloadDataRepository.courseTeacherWorkloadData.push(
+      makeCourseTeacherWorkloadData(
+        { teacher: otherTeacher, teacherId: "teacher-2", courseId: "course-1" },
+        new UniqueEntityId("courseTeacherWorkloadData-1")
+      )
+    );
+
+    const result = await sut.execute({
+      courseTeacherWorkloadDataId: "courseTeacherWorkloadData-1",
+      sessionUser: makeSessionUser(managerTeacher),
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(
+      inMemoryCourseTeacherWorkloadDataRepository.courseTeacherWorkloadData
+    ).toHaveLength(0);
+  });
+
+  it("COV-14 should let an admin delete the workload data of any teacher", async () => {
+    const teacher = makeTeacher({}, new UniqueEntityId("teacher-2"));
+    inMemoryCourseTeacherWorkloadDataRepository.courseTeacherWorkloadData.push(
+      makeCourseTeacherWorkloadData(
+        { teacher, teacherId: "teacher-2", courseId: "course-1" },
+        new UniqueEntityId("courseTeacherWorkloadData-1")
+      )
+    );
+
+    const result = await sut.execute({
+      courseTeacherWorkloadDataId: "courseTeacherWorkloadData-1",
+      sessionUser: makeSessionUser(makeAdmin()),
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(
+      inMemoryCourseTeacherWorkloadDataRepository.courseTeacherWorkloadData
+    ).toHaveLength(0);
+  });
 });

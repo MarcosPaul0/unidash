@@ -17,7 +17,7 @@ export class CourseExtensionComplementaryActivitiesData extends CourseData<Cours
   }
 
   set culturalActivities(culturalActivities: number) {
-    if (!culturalActivities) {
+    if (culturalActivities === null || culturalActivities === undefined) {
       return;
     }
 
@@ -29,7 +29,7 @@ export class CourseExtensionComplementaryActivitiesData extends CourseData<Cours
   }
 
   set sportsCompetitions(sportsCompetitions: number) {
-    if (!sportsCompetitions) {
+    if (sportsCompetitions === null || sportsCompetitions === undefined) {
       return;
     }
 
@@ -41,7 +41,7 @@ export class CourseExtensionComplementaryActivitiesData extends CourseData<Cours
   }
 
   set awardsAtEvents(awardsAtEvents: number) {
-    if (!awardsAtEvents) {
+    if (awardsAtEvents === null || awardsAtEvents === undefined) {
       return;
     }
 
@@ -53,7 +53,7 @@ export class CourseExtensionComplementaryActivitiesData extends CourseData<Cours
   }
 
   set studentRepresentation(studentRepresentation: number) {
-    if (!studentRepresentation) {
+    if (studentRepresentation === null || studentRepresentation === undefined) {
       return;
     }
 
@@ -65,7 +65,7 @@ export class CourseExtensionComplementaryActivitiesData extends CourseData<Cours
   }
 
   set participationInCollegiateBodies(participationInCollegiateBodies: number) {
-    if (!participationInCollegiateBodies) {
+    if (participationInCollegiateBodies === null || participationInCollegiateBodies === undefined) {
       return;
     }
 

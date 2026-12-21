@@ -7,6 +7,7 @@ import { AuthorizationService } from '@/infra/authorization/authorization.servic
 import { InMemoryTeacherCoursesRepository } from 'test/repositories/in-memory-teacher-courses-repository';
 import { makeAdmin } from 'test/factories/make-admin';
 import { makeSessionUser } from 'test/factories/make-session-user';
+import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
 
 let inMemoryTeachersRepository: InMemoryTeachersRepository;
 let inMemoryTeacherCoursesRepository: InMemoryTeacherCoursesRepository;
@@ -52,5 +53,19 @@ describe('Delete Teacher', () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+  });
+
+  it('COV-08 should not delete the teacher when the session user is not an admin', async () => {
+    const teacher = makeTeacher({}, new UniqueEntityId('teacher-1'));
+    inMemoryTeachersRepository.teachers.push(teacher);
+
+    const result = await sut.execute({
+      teacherId: 'teacher-1',
+      sessionUser: makeSessionUser(makeTeacher()),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(NotAllowedError);
+    expect(inMemoryTeachersRepository.teachers).toContain(teacher);
   });
 });

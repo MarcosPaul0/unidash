@@ -27,7 +27,7 @@ export class CourseTeacherWorkloadData extends CourseData<CourseTeacherWorkloadD
   }
 
   set workloadInHours(workloadInHours: number) {
-    if (!workloadInHours) {
+    if (workloadInHours === null || workloadInHours === undefined) {
       return;
     }
 

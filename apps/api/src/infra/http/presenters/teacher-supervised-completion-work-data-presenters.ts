@@ -4,7 +4,7 @@ export class TeacherSupervisedCompletionWorkDataPresenter {
   static toHTTP(
     teacherSupervisedCompletionWorkData: TeacherSupervisedCompletionWorkData,
   ) {
-    const teacherData = Boolean(teacherSupervisedCompletionWorkData?.teacher)
+    const teacherData = teacherSupervisedCompletionWorkData?.teacher
       ? {
           teacherName: teacherSupervisedCompletionWorkData.teacher!.name,
           teacherEmail:

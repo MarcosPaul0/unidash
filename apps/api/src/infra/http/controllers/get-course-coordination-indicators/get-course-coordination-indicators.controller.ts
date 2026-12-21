@@ -3,7 +3,6 @@ import { Public } from '@/infra/auth/public';
 import z from 'zod';
 import { ZodValidationPipe } from '../../pipes/zod-validation-pipe';
 import { SEMESTER } from '@/domain/entities/course-data';
-import { CourseCoordinationDataPresenter } from '../../presenters/course-coordination-data-presenter';
 import { GetCourseCoordinationIndicatorsUseCase } from '@/domain/application/use-cases/get-course-coordination-indicators/get-course-coordination-indicators';
 import { CourseCoordinationIndicatorsPresenter } from '../../presenters/course-coordination-indicators-presenter';
 

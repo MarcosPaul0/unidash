@@ -10,7 +10,6 @@ import {
 import { ZodValidationPipe } from '../../pipes/zod-validation-pipe';
 import { z } from 'zod';
 import { CurrentUser } from '@/infra/auth/current-user-decorator';
-import { UpdateTeacherUseCase } from '@/domain/application/use-cases/update-teacher/update-teacher';
 import { SessionUser } from '@/domain/entities/user';
 import { UpdateTeacherByAdminUseCase } from '@/domain/application/use-cases/update-teacher-by-admin/update-teacher-by-admin';
 import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';

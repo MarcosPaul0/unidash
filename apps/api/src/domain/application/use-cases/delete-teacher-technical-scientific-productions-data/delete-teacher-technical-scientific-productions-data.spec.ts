@@ -6,7 +6,6 @@ import { DeleteTeacherTechnicalScientificProductionsDataUseCase } from './delete
 import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 import { makeStudent } from 'test/factories/make-student';
 import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
-import { makeTeacherCourse } from 'test/factories/make-teacher-course';
 import { makeSessionUser } from 'test/factories/make-session-user';
 import { InMemoryTeacherTechnicalScientificProductionsDataRepository } from 'test/repositories/in-memory-teacher-technical-scientific-productions-data-repository';
 import { makeTeacherTechnicalScientificProductionsData } from 'test/factories/make-teacher-technical-scientific-productions-data';
@@ -96,5 +95,28 @@ describe('Delete Teacher Technical Scientific Productions Data', () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).instanceOf(NotAllowedError);
+  });
+
+  it('COV-13 should return NotAllowedError and keep the data when the teacher is not its owner', async () => {
+    const owner = makeTeacher({}, new UniqueEntityId('teacher-1'));
+    const otherTeacher = makeTeacher({}, new UniqueEntityId('teacher-2'));
+    const data = makeTeacherTechnicalScientificProductionsData(
+      { teacher: owner, teacherId: 'teacher-1' },
+      new UniqueEntityId('teacherTechnicalScientificProductionsData-1')
+    );
+
+    inMemoryTeacherTechnicalScientificProductionsDataRepository.create(data);
+
+    const result = await sut.execute({
+      teacherTechnicalScientificProductionsDataId:
+        'teacherTechnicalScientificProductionsData-1',
+      sessionUser: makeSessionUser(otherTeacher),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(NotAllowedError);
+    expect(
+      inMemoryTeacherTechnicalScientificProductionsDataRepository.teacherTechnicalScientificProductionsData
+    ).toEqual([data]);
   });
 });

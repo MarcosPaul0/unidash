@@ -21,7 +21,7 @@ export class CourseCoordinationData extends CourseData<CourseCoordinationDataPro
   }
 
   set servicesRequestsBySystem(servicesRequestsBySystem: number) {
-    if (!servicesRequestsBySystem) {
+    if (servicesRequestsBySystem === null || servicesRequestsBySystem === undefined) {
       return;
     }
 
@@ -33,7 +33,7 @@ export class CourseCoordinationData extends CourseData<CourseCoordinationDataPro
   }
 
   set servicesRequestsByEmail(servicesRequestsByEmail: number) {
-    if (!servicesRequestsByEmail) {
+    if (servicesRequestsByEmail === null || servicesRequestsByEmail === undefined) {
       return;
     }
 
@@ -45,7 +45,7 @@ export class CourseCoordinationData extends CourseData<CourseCoordinationDataPro
   }
 
   set resolutionActions(resolutionActions: number) {
-    if (!resolutionActions) {
+    if (resolutionActions === null || resolutionActions === undefined) {
       return;
     }
 
@@ -57,7 +57,7 @@ export class CourseCoordinationData extends CourseData<CourseCoordinationDataPro
   }
 
   set administrativeDecisionActions(administrativeDecisionActions: number) {
-    if (!administrativeDecisionActions) {
+    if (administrativeDecisionActions === null || administrativeDecisionActions === undefined) {
       return;
     }
 
@@ -69,7 +69,7 @@ export class CourseCoordinationData extends CourseData<CourseCoordinationDataPro
   }
 
   set meetingsByBoardOfDirectors(meetingsByBoardOfDirectors: number) {
-    if (!meetingsByBoardOfDirectors) {
+    if (meetingsByBoardOfDirectors === null || meetingsByBoardOfDirectors === undefined) {
       return;
     }
 
@@ -81,7 +81,7 @@ export class CourseCoordinationData extends CourseData<CourseCoordinationDataPro
   }
 
   set meetingsByUndergraduateChamber(meetingsByUndergraduateChamber: number) {
-    if (!meetingsByUndergraduateChamber) {
+    if (meetingsByUndergraduateChamber === null || meetingsByUndergraduateChamber === undefined) {
       return;
     }
 
@@ -93,7 +93,7 @@ export class CourseCoordinationData extends CourseData<CourseCoordinationDataPro
   }
 
   set meetingsByCourseCouncil(meetingsByCourseCouncil: number) {
-    if (!meetingsByCourseCouncil) {
+    if (meetingsByCourseCouncil === null || meetingsByCourseCouncil === undefined) {
       return;
     }
 
@@ -105,7 +105,7 @@ export class CourseCoordinationData extends CourseData<CourseCoordinationDataPro
   }
 
   set meetingsByNde(meetingsByNde: number) {
-    if (!meetingsByNde) {
+    if (meetingsByNde === null || meetingsByNde === undefined) {
       return;
     }
 

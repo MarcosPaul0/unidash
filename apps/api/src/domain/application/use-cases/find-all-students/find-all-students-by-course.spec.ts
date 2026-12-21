@@ -43,8 +43,12 @@ describe('Find All Students By Course', () => {
     const student1 = makeStudent({
       courseId: 'course-1',
     });
-    const student2 = makeStudent();
-    const student3 = makeStudent();
+    const student2 = makeStudent({
+      courseId: 'course-1',
+    });
+    const student3 = makeStudent({
+      courseId: 'course-1',
+    });
 
     inMemoryStudentsRepository.items.push(student1, student2, student3);
 
@@ -86,5 +90,29 @@ describe('Find All Students By Course', () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).instanceOf(NotAllowedError);
+  });
+
+  it('COV-07 should not return students of another course', async () => {
+    const teacherCourse = makeTeacherCourse({ courseId: 'course-1' });
+    inMemoryTeacherCoursesRepository.teacherCourses.push(teacherCourse);
+
+    const courseStudent = makeStudent({ courseId: 'course-1' });
+    inMemoryStudentsRepository.items.push(
+      courseStudent,
+      makeStudent({ courseId: 'course-2' })
+    );
+
+    const result = await sut.execute({
+      courseId: 'course-1',
+      pagination: { page: 1, itemsPerPage: 10 },
+      sessionUser: makeSessionUser(teacherCourse.teacher),
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(result.value).toEqual({
+      students: [courseStudent],
+      totalItems: 1,
+      totalPages: 1,
+    });
   });
 });
