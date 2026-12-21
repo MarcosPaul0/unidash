@@ -50,7 +50,7 @@ export class DeleteTeacherTechnicalScientificProductionsDataUseCase {
       teacherTechnicalScientificProductionsData.teacher?.id.toString() !==
       sessionUser.id
     ) {
-      left(new NotAllowedError());
+      return left(new NotAllowedError());
     }
 
     await this.teacherTechnicalScientificProductionsDataRepository.delete(

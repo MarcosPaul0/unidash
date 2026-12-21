@@ -97,4 +97,27 @@ describe('Delete Teacher Technical Scientific Productions Data', () => {
     expect(result.isLeft()).toBe(true);
     expect(result.value).instanceOf(NotAllowedError);
   });
+
+  it('COV-13 should return NotAllowedError and keep the data when the teacher is not its owner', async () => {
+    const owner = makeTeacher({}, new UniqueEntityId('teacher-1'));
+    const otherTeacher = makeTeacher({}, new UniqueEntityId('teacher-2'));
+    const data = makeTeacherTechnicalScientificProductionsData(
+      { teacher: owner, teacherId: 'teacher-1' },
+      new UniqueEntityId('teacherTechnicalScientificProductionsData-1')
+    );
+
+    inMemoryTeacherTechnicalScientificProductionsDataRepository.create(data);
+
+    const result = await sut.execute({
+      teacherTechnicalScientificProductionsDataId:
+        'teacherTechnicalScientificProductionsData-1',
+      sessionUser: makeSessionUser(otherTeacher),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(NotAllowedError);
+    expect(
+      inMemoryTeacherTechnicalScientificProductionsDataRepository.teacherTechnicalScientificProductionsData
+    ).toEqual([data]);
+  });
 });

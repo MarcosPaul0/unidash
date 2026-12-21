@@ -49,7 +49,7 @@ export class DeleteTeacherResearchAndExtensionProjectsDataUseCase {
       teacherResearchAndExtensionProjectsData.teacher?.id.toString() !==
       sessionUser.id
     ) {
-      left(new NotAllowedError());
+      return left(new NotAllowedError());
     }
 
     await this.teacherResearchAndExtensionProjectsDataRepository.delete(
