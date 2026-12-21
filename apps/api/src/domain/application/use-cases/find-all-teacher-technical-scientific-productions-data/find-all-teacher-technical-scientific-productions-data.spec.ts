@@ -7,6 +7,8 @@ import { makeTeacherTechnicalScientificProductionsData } from 'test/factories/ma
 import { makeTeacher } from 'test/factories/make-teacher';
 import { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import { makeAdmin } from 'test/factories/make-admin';
+import { makeStudent } from 'test/factories/make-student';
+import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
 
 let inMemoryTeacherTechnicalScientificProductionsDataRepository: InMemoryTeacherTechnicalScientificProductionsDataRepository;
 let inMemoryTeacherCoursesRepository: InMemoryTeacherCoursesRepository;
@@ -103,5 +105,15 @@ describe('Find All Teacher Technical Scientific Productions Data', () => {
       totalItems: 1,
       totalPages: 1,
     });
+  });
+
+  it('COV-08 should return NotAllowedError when the session user is a student', async () => {
+    const result = await sut.execute({
+      courseId: 'course-1',
+      sessionUser: makeSessionUser(makeStudent()),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(NotAllowedError);
   });
 });

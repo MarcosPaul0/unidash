@@ -6,6 +6,8 @@ import { makeTeacherResearchAndExtensionProjectsData } from 'test/factories/make
 import { makeTeacher } from 'test/factories/make-teacher';
 import { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import { FindAllTeacherResearchAndExtensionProjectsDataForTeacherUseCase } from './find-all-teacher-research-and-extension-projects-data-for-teacher';
+import { makeStudent } from 'test/factories/make-student';
+import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
 
 let inMemoryTeacherResearchAndExtensionProjectsDataRepository: InMemoryTeacherResearchAndExtensionProjectsDataRepository;
 let inMemoryTeacherCoursesRepository: InMemoryTeacherCoursesRepository;
@@ -115,5 +117,14 @@ describe('Find All Teacher Research And Extension Projects Data For Teacher', ()
       totalItems: 1,
       totalPages: 1,
     });
+  });
+
+  it('COV-08 should return NotAllowedError when the session user is a student', async () => {
+    const result = await sut.execute({
+      sessionUser: makeSessionUser(makeStudent()),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(NotAllowedError);
   });
 });

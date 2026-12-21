@@ -6,6 +6,8 @@ import { makeSessionUser } from "test/factories/make-session-user";
 import { makeTeacher } from "test/factories/make-teacher";
 import { makeTeacherCourse } from "test/factories/make-teacher-course";
 import { InMemoryStudentsRepository } from "test/repositories/in-memory-students-repository";
+import { makeStudent } from "test/factories/make-student";
+import { ResourceNotFoundError } from "@/core/errors/errors/resource-not-found-error";
 
 let inMemoryCoursesRepository: InMemoryCoursesRepository;
 let inMemoryStudentsRepository: InMemoryStudentsRepository;
@@ -68,5 +70,44 @@ describe("Find All Courses", () => {
     expect(result.value).toEqual({
       courses: [course1],
     });
+  });
+
+  it("COV-07 should return only the student's own course with student session", async () => {
+    const studentCourse = makeCourse();
+    const otherCourse = makeCourse();
+    inMemoryCoursesRepository.courses.push(studentCourse, otherCourse);
+
+    const student = makeStudent({ courseId: studentCourse.id.toString() });
+    inMemoryStudentsRepository.items.push(student);
+
+    const result = await sut.execute({
+      sessionUser: makeSessionUser(student),
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(result.value).toEqual({ courses: [studentCourse] });
+  });
+
+  it("COV-06 should return ResourceNotFoundError when the session student does not exist", async () => {
+    inMemoryCoursesRepository.courses.push(makeCourse());
+
+    const result = await sut.execute({
+      sessionUser: makeSessionUser(makeStudent()),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+  });
+
+  it("COV-06 should return ResourceNotFoundError when the student's course does not exist", async () => {
+    const student = makeStudent({ courseId: "non-existent-course" });
+    inMemoryStudentsRepository.items.push(student);
+
+    const result = await sut.execute({
+      sessionUser: makeSessionUser(student),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(ResourceNotFoundError);
   });
 });

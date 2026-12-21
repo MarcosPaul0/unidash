@@ -7,6 +7,7 @@ import { MockInstance } from 'vitest';
 import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 import { SendAccountActivationNotificationParams } from '../../notification-sender/notification-sender';
 import { USER_ACTION_TOKEN_TYPE } from '@/domain/entities/user-action-token';
+import { AccountAlreadyActivatedError } from '../errors/account-already-activated-error';
 
 let inMemoryUsersRepository: InMemoryUsersRepository;
 let inMemoryAccountActivationTokensRepository: InMemoryAccountActivationTokensRepository;
@@ -88,5 +89,17 @@ describe('Resend Account Confirmation Email', () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).instanceOf(ResourceNotFoundError);
+  });
+
+  it('COV-06 should return AccountAlreadyActivatedError and send no email when the account is already active', async () => {
+    const user = makeUser({ accountActivatedAt: new Date() });
+    inMemoryUsersRepository.items.push(user);
+
+    const result = await sut.execute({ email: user.email });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(AccountAlreadyActivatedError);
+    expect(inMemoryAccountActivationTokensRepository.items).toHaveLength(0);
+    expect(sendAccountActivationNotificationSpy).not.toHaveBeenCalled();
   });
 });

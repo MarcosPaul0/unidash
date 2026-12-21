@@ -7,6 +7,7 @@ import { AuthorizationService } from '@/infra/authorization/authorization.servic
 import { makeTeacherCourse } from 'test/factories/make-teacher-course';
 import { makeAdmin } from 'test/factories/make-admin';
 import { makeSessionUser } from 'test/factories/make-session-user';
+import { NotAllowedError } from '@/core/errors/errors/not-allowed-error';
 
 let inMemoryTeacherCoursesRepository: InMemoryTeacherCoursesRepository;
 let authorizationService: AuthorizationService;
@@ -52,5 +53,28 @@ describe('Delete Teacher', () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+  });
+
+  it('COV-08 should not delete when the teacher is not the course manager', async () => {
+    const teacherCourseToDelete = makeTeacherCourse({ teacherRole: 'normalTeacher' });
+    const sessionTeacherCourse = makeTeacherCourse({
+      teacherRole: 'normalTeacher',
+      course: teacherCourseToDelete.course,
+    });
+    inMemoryTeacherCoursesRepository.teacherCourses.push(
+      teacherCourseToDelete,
+      sessionTeacherCourse
+    );
+
+    const result = await sut.execute({
+      teacherCourseId: teacherCourseToDelete.id.toString(),
+      sessionUser: makeSessionUser(sessionTeacherCourse.teacher),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(NotAllowedError);
+    expect(inMemoryTeacherCoursesRepository.teacherCourses).toContain(
+      teacherCourseToDelete
+    );
   });
 });

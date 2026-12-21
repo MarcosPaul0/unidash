@@ -1,0 +1,112 @@
+import { UniqueEntityId } from "@/core/entities/unique-entity-id";
+import { ResourceNotFoundError } from "@/core/errors/errors/resource-not-found-error";
+import { NotAllowedError } from "@/core/errors/errors/not-allowed-error";
+import { AuthorizationService } from "@/infra/authorization/authorization.service";
+import { InMemoryTeacherCoursesRepository } from "test/repositories/in-memory-teacher-courses-repository";
+import { makeAdmin } from "test/factories/make-admin";
+import { makeStudent } from "test/factories/make-student";
+import { makeTeacherCourse } from "test/factories/make-teacher-course";
+import { makeSessionUser } from "test/factories/make-session-user";
+import { InMemoryCourseInternshipDataRepository } from "test/repositories/in-memory-course-internship-data-repository copy";
+import { makeCourseInternshipData } from "test/factories/make-course-internship-data";
+import { UpdateCourseInternshipDataUseCase } from "./update-course-internship-data";
+
+let inCourseInternshipDataRepository: InMemoryCourseInternshipDataRepository;
+let inMemoryTeacherCoursesRepository: InMemoryTeacherCoursesRepository;
+let sut: UpdateCourseInternshipDataUseCase;
+
+describe("Update CourseInternshipData", () => {
+  beforeEach(() => {
+    inCourseInternshipDataRepository = new InMemoryCourseInternshipDataRepository();
+    inMemoryTeacherCoursesRepository = new InMemoryTeacherCoursesRepository();
+
+    sut = new UpdateCourseInternshipDataUseCase(
+      inCourseInternshipDataRepository,
+      new AuthorizationService(inMemoryTeacherCoursesRepository)
+    );
+  });
+
+  it("COV-07 should let an admin update the course internship data", async () => {
+    const courseInternshipData = makeCourseInternshipData({ year: 2025 }, new UniqueEntityId("courseInternshipData-1"));
+    await inCourseInternshipDataRepository.create(courseInternshipData);
+
+    const result = await sut.execute({
+      courseInternshipDataId: "courseInternshipData-1",
+      data: { year: 2030 },
+      sessionUser: makeSessionUser(makeAdmin()),
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(result.value).toEqual({ courseInternshipData: inCourseInternshipDataRepository.courseInternshipData[0] });
+    expect(inCourseInternshipDataRepository.courseInternshipData[0].year).toBe(2030);
+  });
+
+  it("COV-07 should let the course manager teacher update the course internship data", async () => {
+    const teacherCourse = makeTeacherCourse({
+      teacherRole: "courseManagerTeacher",
+    });
+    inMemoryTeacherCoursesRepository.teacherCourses.push(teacherCourse);
+
+    const courseInternshipData = makeCourseInternshipData(
+      { year: 2025, courseId: teacherCourse.courseId },
+      new UniqueEntityId("courseInternshipData-1")
+    );
+    await inCourseInternshipDataRepository.create(courseInternshipData);
+
+    const result = await sut.execute({
+      courseInternshipDataId: "courseInternshipData-1",
+      data: { year: 2030 },
+      sessionUser: makeSessionUser(teacherCourse.teacher),
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(inCourseInternshipDataRepository.courseInternshipData[0].year).toBe(2030);
+  });
+
+  it("COV-06 should return ResourceNotFoundError when the course internship data does not exist", async () => {
+    const result = await sut.execute({
+      courseInternshipDataId: "non-existent-id",
+      data: { year: 2030 },
+      sessionUser: makeSessionUser(makeAdmin()),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+  });
+
+  it("COV-08 should not update when the teacher is not the course manager", async () => {
+    const teacherCourse = makeTeacherCourse({ teacherRole: "normalTeacher" });
+    inMemoryTeacherCoursesRepository.teacherCourses.push(teacherCourse);
+
+    const courseInternshipData = makeCourseInternshipData(
+      { year: 2025, courseId: teacherCourse.courseId },
+      new UniqueEntityId("courseInternshipData-1")
+    );
+    await inCourseInternshipDataRepository.create(courseInternshipData);
+
+    const result = await sut.execute({
+      courseInternshipDataId: "courseInternshipData-1",
+      data: { year: 2030 },
+      sessionUser: makeSessionUser(teacherCourse.teacher),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(NotAllowedError);
+    expect(inCourseInternshipDataRepository.courseInternshipData[0].year).toBe(2025);
+  });
+
+  it("COV-08 should not update when the session user is a student", async () => {
+    const courseInternshipData = makeCourseInternshipData({ year: 2025 }, new UniqueEntityId("courseInternshipData-1"));
+    await inCourseInternshipDataRepository.create(courseInternshipData);
+
+    const result = await sut.execute({
+      courseInternshipDataId: "courseInternshipData-1",
+      data: { year: 2030 },
+      sessionUser: makeSessionUser(makeStudent()),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(NotAllowedError);
+    expect(inCourseInternshipDataRepository.courseInternshipData[0].year).toBe(2025);
+  });
+});

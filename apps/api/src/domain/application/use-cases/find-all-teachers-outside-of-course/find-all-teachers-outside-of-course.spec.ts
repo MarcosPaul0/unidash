@@ -8,6 +8,7 @@ import { FindAllTeachersOutsideOfCourseUseCase } from './find-all-teachers-outsi
 import { InMemoryTeachersRepository } from 'test/repositories/in-memory-teachers-repository';
 import { makeSessionUser } from 'test/factories/make-session-user';
 import { InMemoryCoursesRepository } from 'test/repositories/in-memory-courses-repository';
+import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 
 let inMemoryTeachersRepository: InMemoryTeachersRepository;
 let inMemoryCoursesRepository: InMemoryCoursesRepository;
@@ -155,5 +156,16 @@ describe('Find All Teachers Outside Course', () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).instanceOf(NotAllowedError);
+  });
+
+  it('COV-06 should return ResourceNotFoundError when the course does not exist', async () => {
+    const result = await sut.execute({
+      courseId: 'non-existent-course',
+      pagination: { page: 1, itemsPerPage: 10 },
+      sessionUser: makeSessionUser(makeAdmin()),
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(ResourceNotFoundError);
   });
 });
