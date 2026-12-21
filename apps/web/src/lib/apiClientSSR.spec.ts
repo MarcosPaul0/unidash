@@ -220,3 +220,36 @@ describe("ApiSSRClient refresh", () => {
     expect(calls.filter(isRefresh)).toHaveLength(0);
   });
 });
+
+describe("ApiSSRClient refresh logging", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SERVER_SIDE_API_URL", API_URL);
+    cookieJar.clear();
+    cookieJar.set("unidash_token", EXPIRED_ACCESS_TOKEN);
+    cookieJar.set("unidash_refreshToken", REFRESH_TOKEN);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("REFRESH-11 never writes a token to the log when the SSR refresh fails", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+      (method) => vi.spyOn(console, method).mockImplementation(() => {})
+    );
+    stubApi({ refreshReply: () => unauthorized() });
+    const client = await createApiSSRClient();
+
+    const error = await captureRejection(client.get("/admin/me"));
+
+    expectRedirectToLogin(error);
+    const text = spies
+      .flatMap((spy) => spy.mock.calls.flat())
+      .map((arg) => (arg instanceof Error ? arg.message : String(arg)))
+      .join(" ");
+    expect(text).not.toContain(EXPIRED_ACCESS_TOKEN);
+    expect(text).not.toContain(REFRESH_TOKEN);
+  });
+});
