@@ -55,6 +55,10 @@ export default async function middleware(req: NextRequest) {
 
     const refreshToken = req.cookies.get(COOKIES.refreshToken)?.value;
 
+    if (!refreshToken) {
+      return clearCookiesAndRedirect(req, pathname);
+    }
+
     const refreshResponse = await fetch(
       `${baseUrl}${UNIDASH_API_ROUTES.auth.refresh}`,
       {

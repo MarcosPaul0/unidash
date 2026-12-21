@@ -5,7 +5,7 @@
   "entryFile": "infra/main",
   "compilerOptions": {
     "assets": ["common/mail/templates/**/*"],
-    "deleteOutDir": true,
+    "deleteOutDir": false,
     "watchAssets": true
   }
 }
