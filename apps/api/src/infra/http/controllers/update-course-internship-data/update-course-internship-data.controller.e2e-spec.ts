@@ -64,6 +64,53 @@ describe('Update Course Internship Data (E2E)', () => {
     expect(saved).toMatchObject({ role: 'Gerente', enterpriseCnpj: CNPJ });
   });
 
+  test('FIX-07 [PATCH] saves the advisor with the id listed for the course teachers', async () => {
+    const newAdvisor = await prisma.teacher.create({
+      data: {
+        user: {
+          create: {
+            name: 'Nova orientadora',
+            email: 'nova-orientadora@example.com',
+            password: 'hash',
+            role: 'teacher',
+          },
+        },
+      },
+    });
+
+    const { status, saved } = await edit('2024000005', null, {
+      role: 'Gerente',
+      advisorId: newAdvisor.userId,
+    });
+
+    expect(status).toBe(200);
+    expect(saved).toMatchObject({
+      role: 'Gerente',
+      enterpriseCnpj: null,
+      advisorId: newAdvisor.id,
+    });
+  });
+
+  test('FIX-07 [GET] returns the advisor with the id listed for the course teachers', async () => {
+    const { id } = await fixtures.makeInternship('2024000006', null);
+    await prisma.teacherCourse.create({
+      data: { courseId: fixtures.course.id, teacherId: fixtures.advisor.id },
+    });
+
+    const get = (url: string) =>
+      request(app.getHttpServer())
+        .get(url)
+        .set('Authorization', `Bearer ${accessToken}`);
+    const internship = await get(`/course-internship-data/by-id/${id}`);
+    const teachers = await get(
+      `/teacher-courses/by-course/${fixtures.course.id}`,
+    );
+
+    expect(internship.body.courseInternshipData.advisorId).toBe(
+      teachers.body.teacherCourses[0].teacherId,
+    );
+  });
+
   test('FIX-14 [PATCH] clears the CNPJ when it is sent as null', async () => {
     const { status, saved } = await edit('2024000003', CNPJ, {
       enterpriseCnpj: null,

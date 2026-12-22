@@ -4,15 +4,17 @@ import {
   Teacher as PrismaTeacher,
   CourseInternshipData as PrismaCourseInternshipData,
   Prisma,
-} from '@prisma/client';
-import { UniqueEntityId } from '@/core/entities/unique-entity-id';
-import { CourseInternshipData } from '@/domain/entities/course-internship-data';
-import { City } from '@/domain/entities/city';
-import { Teacher } from '@/domain/entities/teacher';
+} from "@prisma/client";
+import { UniqueEntityId } from "@/core/entities/unique-entity-id";
+import { CourseInternshipData } from "@/domain/entities/course-internship-data";
+import { City } from "@/domain/entities/city";
+import { Teacher } from "@/domain/entities/teacher";
 
-type PrismaCourseInternshipDataWithCity = PrismaCourseInternshipData & {
-  city: PrismaCity;
-};
+type PrismaCourseInternshipDataWithCityAndTeacher =
+  PrismaCourseInternshipData & {
+    city: PrismaCity;
+    teacher: PrismaTeacher;
+  };
 
 type PrismaTeacherWithUser = PrismaTeacher & {
   user: PrismaUser;
@@ -26,14 +28,14 @@ type PrismaCourseInternshipDataWithAndTeacherCity =
 
 export class PrismaCourseInternshipDataMapper {
   static toDomain(
-    raw: PrismaCourseInternshipDataWithCity,
+    raw: PrismaCourseInternshipDataWithCityAndTeacher,
   ): CourseInternshipData {
     return CourseInternshipData.create(
       {
         courseId: raw.courseId,
         year: raw.year,
         semester: raw.semester,
-        advisorId: raw.advisorId,
+        advisorId: raw.teacher.userId,
         city: City.create(
           {
             name: raw.city.name,
@@ -62,7 +64,7 @@ export class PrismaCourseInternshipDataMapper {
         courseId: raw.courseId,
         year: raw.year,
         semester: raw.semester,
-        advisorId: raw.advisorId,
+        advisorId: raw.teacher.userId,
         city: City.create(
           {
             name: raw.city.name,
