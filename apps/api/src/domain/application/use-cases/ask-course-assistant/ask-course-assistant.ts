@@ -2,7 +2,16 @@ import { Injectable } from '@nestjs/common';
 import type { CourseAssistantAnswer } from '@repo/shared';
 import { Either, left, right } from '@/core/either';
 import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
-import { AnswerWriter, ANSWER_PREFIX } from '../../course-assistant/answer-writer';
+import { isAnswerSupported } from '../../course-assistant/answer-validator';
+import {
+  ANSWER_PREFIX,
+  AnswerWriter,
+  WrittenAnswer,
+} from '../../course-assistant/answer-writer';
+import type {
+  AssistantTopic,
+  TopicEvidence,
+} from '../../course-assistant/assistant-topic';
 import { AssistantTopicCatalog } from '../../course-assistant/assistant-topic-catalog';
 import { maskPersonalData } from '../../course-assistant/mask-personal-data';
 import { mentionsTeacher } from '../../course-assistant/mentions-teacher';
@@ -11,8 +20,13 @@ import {
   QuestionClassifier,
 } from '../../course-assistant/question-classifier';
 import { extractAskedYears } from '../../course-assistant/years';
+import {
+  LanguageModelError,
+  LanguageModelFailure,
+} from '../../language-model/language-model';
 import { CoursesRepository } from '../../repositories/courses-repository';
 import { TeacherCoursesRepository } from '../../repositories/teacher-courses-repository';
+import { AssistantUnavailableError } from '../errors/assistant-unavailable-error';
 
 export const ASSISTANT_NOTICE =
   'Inferência automática com base nos dados do sistema. Não é avaliação oficial do INEP.';
@@ -27,9 +41,12 @@ interface AskCourseAssistantUseCaseRequest {
   question: string;
 }
 
+/** Por que a resposta saiu sem o texto do modelo. */
+export type WritingFailure = LanguageModelFailure | 'rejected';
+
 type AskCourseAssistantUseCaseResponse = Either<
-  ResourceNotFoundError,
-  { answer: CourseAssistantAnswer }
+  ResourceNotFoundError | AssistantUnavailableError,
+  { answer: CourseAssistantAnswer; writingFailure: WritingFailure | null }
 >;
 
 @Injectable()
@@ -57,7 +74,7 @@ export class AskCourseAssistantUseCase {
     const teacherNames = teacherCourses.map(({ teacher }) => teacher.name);
 
     if (mentionsTeacher(question, teacherNames)) {
-      return right({ answer: individualAnswer() });
+      return right({ answer: individualAnswer(), writingFailure: null });
     }
 
     const maskedQuestion = maskPersonalData(question);
@@ -67,13 +84,16 @@ export class AskCourseAssistantUseCase {
     const timer = setTimeout(() => deadline.abort(), TIME_LIMIT_IN_MS);
 
     try {
-      const topicId = await this.classifier.classify(
-        maskedQuestion,
-        deadline.signal,
-      );
+      const topicId = await this.classifier
+        .classify(maskedQuestion, deadline.signal)
+        .catch(asLanguageModelError);
+
+      if (topicId instanceof LanguageModelError) {
+        return left(new AssistantUnavailableError(topicId.reason));
+      }
 
       if (topicId === INDIVIDUAL_TEACHER) {
-        return right({ answer: individualAnswer() });
+        return right({ answer: individualAnswer(), writingFailure: null });
       }
 
       const topic = this.catalog.findById(topicId)!;
@@ -85,38 +105,58 @@ export class AskCourseAssistantUseCase {
         currentYear,
       });
 
-      const written = await this.writer.write(
-        maskedQuestion,
-        topic,
-        evidence,
-        deadline.signal,
-      );
+      const written = await this.writer
+        .write(maskedQuestion, topic, evidence, deadline.signal)
+        .catch(asLanguageModelError);
+
+      if (written instanceof LanguageModelError) {
+        return right({
+          answer: topicAnswer(topic, evidence, null),
+          writingFailure: written.reason,
+        });
+      }
+
+      if (!isAnswerSupported(written, topic, evidence)) {
+        return right({
+          answer: topicAnswer(topic, evidence, null),
+          writingFailure: 'rejected',
+        });
+      }
 
       return right({
-        answer: {
-          status: 'answered',
-          topic: {
-            id: topic.id,
-            label: topic.label,
-            indicator: topic.indicator,
-          },
-          text: `${ANSWER_PREFIX} ${written.text}`,
-          facts: evidence.facts.map(({ id, text, period }) => ({
-            id,
-            text,
-            period,
-          })),
-          citedFactIds: written.factIds,
-          requirements: evidence.requirements,
-          limitations: evidence.limitations,
-          availableTopics: [],
-          notice: ASSISTANT_NOTICE,
-        },
+        answer: topicAnswer(topic, evidence, written),
+        writingFailure: null,
       });
     } finally {
       clearTimeout(timer);
     }
   }
+}
+
+function asLanguageModelError(error: unknown): LanguageModelError {
+  if (error instanceof LanguageModelError) {
+    return error;
+  }
+
+  throw error;
+}
+
+function topicAnswer(
+  topic: AssistantTopic,
+  evidence: TopicEvidence,
+  written: WrittenAnswer | null,
+): CourseAssistantAnswer {
+  return {
+    status: 'answered',
+    topic: { id: topic.id, label: topic.label, indicator: topic.indicator },
+    text: written && `${ANSWER_PREFIX} ${written.text}`,
+    facts: evidence.facts.map(({ id, text, period }) => ({ id, text, period })),
+    citedFactIds: written?.factIds ?? [],
+    requirements: evidence.requirements,
+    limitations: evidence.limitations,
+    availableTopics: [],
+    notice: ASSISTANT_NOTICE,
+  };
 }
 
 function individualAnswer(): CourseAssistantAnswer {

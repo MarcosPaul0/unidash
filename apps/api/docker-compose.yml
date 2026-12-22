@@ -18,6 +18,9 @@ services:
     ports:
       - '3333:3333'
       - '5555:5555'
+    # Alcança o Ollama que roda na máquina hospedeira.
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     depends_on:
       - postgres
     networks:

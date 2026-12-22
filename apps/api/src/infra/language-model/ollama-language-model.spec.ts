@@ -74,4 +74,48 @@ describe('Language model strategy', () => {
       ],
     });
   });
+
+  const ollama = () =>
+    modelWith({
+      LLM_PROVIDER: 'ollama',
+      LLM_BASE_URL: baseUrl,
+      LLM_MODEL: 'modelo',
+    });
+
+  it('ASST-11 reports a model that was not downloaded as unavailable', async () => {
+    respond = { status: 404, body: '{"error":"model \'modelo\' not found"}' };
+
+    await expect(ask(await ollama())).rejects.toMatchObject({
+      reason: 'unavailable',
+    });
+  });
+
+  it('ASST-11 reports an Ollama that is off as unavailable', async () => {
+    const model = await ollama();
+    await new Promise((resolve) => server.close(resolve));
+
+    await expect(ask(model)).rejects.toMatchObject({ reason: 'unavailable' });
+  });
+
+  it('ASST-11 reports a content that is not JSON', async () => {
+    respond.body = JSON.stringify({ message: { content: '```json' } });
+
+    await expect(ask(await ollama())).rejects.toMatchObject({
+      reason: 'invalidJson',
+    });
+  });
+
+  it('ASST-11 stops waiting when the signal aborts', async () => {
+    server.removeAllListeners('request');
+    const model = await ollama();
+
+    await expect(
+      model.generate({
+        system: '',
+        user: '',
+        schema: {},
+        signal: AbortSignal.timeout(50),
+      }),
+    ).rejects.toMatchObject({ reason: 'timeout' });
+  });
 });

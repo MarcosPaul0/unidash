@@ -1,4 +1,10 @@
+import type { CourseAssistantAnswer } from '@repo/shared';
 import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
+import {
+  LanguageModelError,
+  LanguageModelRequest,
+} from '@/domain/application/language-model/language-model';
+import { AssistantUnavailableError } from '@/domain/application/use-cases/errors/assistant-unavailable-error';
 import { makeCourseAssistant } from 'test/course-assistant/make-course-assistant';
 
 const NOTICE =
@@ -206,4 +212,141 @@ describe('Ask Course Assistant', () => {
       'answered',
     );
   });
+
+  it.each([
+    ['an invented number', 'há 77 docentes.', ['corte']],
+    ['a number found only in a fact it does not cite', 'foram 10 produções.', ['corte']],
+    ['a number found only in the question', 'são 1500 produções.', ['corte']],
+    ['a number in words', 'há duzentas produções.', ['corte']],
+    ['a multiple in words', 'a produção é o dobro da esperada.', ['corte']],
+    ['an unknown fact', 'há produção.', ['corte', 'inventado']],
+    ['no fact at all', 'há produção.', []],
+    ['another concept', 'corresponde a pelo menos o conceito 4.', ['conceito']],
+    ['the concept without "pelo menos"', 'corresponde ao conceito 5.', ['conceito']],
+    ['a concept without its value', 'atinge pelo menos o conceito máximo.', ['conceito']],
+    ['an empty text', '  ', ['corte']],
+  ])('ASST-09 discards a text with %s and keeps the facts', async (_, texto, fatos) => {
+    assistant.addTeacher({ 2024: 10 });
+    modelWrites(texto, fatos);
+
+    const result = await assistant.sut.execute({
+      courseId: assistant.courseId,
+      question: 'O curso tem 1500 produções?',
+    });
+
+    expect(result.value).toMatchObject({
+      writingFailure: 'rejected',
+      answer: { status: 'answered', text: null, citedFactIds: [] },
+    });
+    const { answer } = result.value as { answer: CourseAssistantAnswer };
+    expect(fact(answer, 'corte')?.text).toContain('1 dos 1 docentes ativos');
+    expect(answer.limitations.length).toBeGreaterThan(0);
+    expect(answer.notice).toBe(NOTICE);
+  });
+
+  it.each([
+    ['1 dos 1 docentes ativos têm 9 ou mais produções de 2024 a 2026.', ['corte']],
+    ['corresponde a pelo menos o conceito 5 do indicador 2.16.', ['conceito']],
+    ['nota-se que há produção em um ano.', ['corte']],
+    ['em 2024 houve 10 produções.', ['total_2024']],
+  ])('ASST-09 keeps the supported text "%s"', async (texto, fatos) => {
+    assistant.addTeacher({ 2024: 10 });
+    modelWrites(texto, fatos);
+
+    expect((await assistant.ask('O curso produz?')).text).toBe(
+      `${PREFIX} ${texto}`,
+    );
+  });
+
+  it.each([
+    ['is offline', new LanguageModelError('unavailable'), 'unavailable'],
+    ['returns invalid JSON', new LanguageModelError('invalidJson'), 'invalidJson'],
+    ['returns another shape', { texto: 'há produção.' }, 'invalidJson'],
+    ['returns nothing', null, 'invalidJson'],
+  ])('ASST-11 returns facts and limitations when the model %s after the topic', async (_, reply, reason) => {
+    assistant.addTeacher({ 2024: 10 });
+    assistant.languageModel.reply({ tema: 'producao_docente' }, reply);
+
+    const result = await assistant.sut.execute({
+      courseId: assistant.courseId,
+      question: 'O curso produz?',
+    });
+
+    expect(result.value).toMatchObject({
+      writingFailure: reason,
+      answer: { status: 'answered', text: null, topic: { id: 'producao_docente' } },
+    });
+    const { answer } = result.value as { answer: CourseAssistantAnswer };
+    expect(fact(answer, 'corte')?.text).toContain('1 dos 1 docentes ativos');
+    expect(answer.limitations.length).toBeGreaterThan(0);
+  });
+
+  it('ASST-11 gives both calls a single limit of 60 seconds', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-22T12:00:00Z'));
+    assistant.addTeacher({ 2024: 10 });
+    assistant.languageModel.reply(
+      () =>
+        new Promise((resolve) =>
+          setTimeout(() => resolve({ tema: 'producao_docente' }), 40_000),
+        ),
+      hangUntilAborted,
+    );
+    const pending = assistant.sut.execute({
+      courseId: assistant.courseId,
+      question: 'O curso produz?',
+    });
+    let settled = false;
+    void pending.then(() => (settled = true));
+
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect((await pending).value).toMatchObject({
+      writingFailure: 'timeout',
+      answer: { text: null, topic: { id: 'producao_docente' } },
+    });
+  });
+
+  it.each([
+    ['is offline', new LanguageModelError('unavailable'), 'unavailable'],
+    ['answers a topic outside the list', { tema: 'futebol' }, 'invalidJson'],
+    ['answers another shape', 'tcc', 'invalidJson'],
+  ])('ASST-23 is unavailable when the model %s before the topic', async (_, reply, reason) => {
+    assistant.addTeacher({ 2024: 10 });
+    assistant.languageModel.reply(reply);
+
+    const { value } = await assistant.sut.execute({
+      courseId: assistant.courseId,
+      question: 'O curso produz?',
+    });
+
+    expect(value).toBeInstanceOf(AssistantUnavailableError);
+    expect(value).toMatchObject({
+      reason,
+      message:
+        'O assistente está indisponível no momento. Tente novamente em instantes.',
+    });
+  });
+
+  it('ASST-23 is unavailable when the topic takes more than 60 seconds', async () => {
+    vi.useFakeTimers();
+    assistant.languageModel.reply(hangUntilAborted);
+    const pending = assistant.sut.execute({
+      courseId: assistant.courseId,
+      question: 'O curso produz?',
+    });
+
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect((await pending).value).toMatchObject({ reason: 'timeout' });
+  });
 });
+
+const hangUntilAborted = ({ signal }: LanguageModelRequest) =>
+  new Promise((_, reject) =>
+    signal.addEventListener('abort', () =>
+      reject(new LanguageModelError('timeout')),
+    ),
+  );

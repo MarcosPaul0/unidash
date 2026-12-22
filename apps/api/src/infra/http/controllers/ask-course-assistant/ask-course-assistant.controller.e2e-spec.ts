@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { LanguageModel } from '@/domain/application/language-model/language-model';
+import {
+  LanguageModel,
+  LanguageModelError,
+} from '@/domain/application/language-model/language-model';
 import { AppModule } from '@/infra/app.module';
 import { DatabaseModule } from '@/infra/database/database.module';
 import { PrismaService } from '@/infra/database/prisma/prisma.service';
@@ -170,5 +173,50 @@ describe('Ask Course Assistant (E2E)', () => {
       );
       expect(rows).toEqual([]);
     }
+  });
+
+  test('ASST-11 answers 200 with the facts when the model fails after the topic', async () => {
+    await fixtures.makeTeacher('Ana Prado', { [YEAR]: 9 });
+    languageModel.reply(
+      { tema: 'producao_docente' },
+      new LanguageModelError('unavailable'),
+    );
+
+    const response = await ask('O curso produz?');
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.text).toBeNull();
+    expect(response.body.facts[0].text).toContain('1 dos 1 docentes ativos');
+    expect(response.body).not.toHaveProperty('writingFailure');
+  });
+
+  test('ASST-23 answers 503 with a message when the model fails before the topic', async () => {
+    languageModel.reply(new LanguageModelError('unavailable'));
+
+    const response = await ask('O curso produz?');
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body.message).toBe(
+      'O assistente está indisponível no momento. Tente novamente em instantes.',
+    );
+  });
+
+  test('ASST-21 logs only the reason of a failure', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    await fixtures.makeTeacher('Ana Prado', { [YEAR]: 9 });
+    languageModel.reply(
+      { tema: 'producao_docente' },
+      { texto: 'há 777 zebrazul.', fatos: ['corte'] },
+      new LanguageModelError('timeout'),
+    );
+
+    await ask('Existe abacatexto na produção?');
+    await ask('Existe abacatexto na produção?');
+
+    expect(warn.mock.calls.map(([message]) => message)).toEqual([
+      'Resposta sem o texto do modelo: rejected',
+      'Modelo indisponível: timeout',
+    ]);
+    warn.mockRestore();
   });
 });
