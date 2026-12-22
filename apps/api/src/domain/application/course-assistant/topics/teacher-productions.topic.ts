@@ -121,7 +121,7 @@ export class TeacherProductionsTopic extends AssistantTopic {
         kind: 'concept',
         value: concept,
         period: window,
-        text: `Pelo indicador 2.16, isso corresponde ${isMinimum ? 'a pelo menos o' : 'ao'} conceito ${concept}`,
+        text: `A produção registrada alcança ${isMinimum ? 'pelo menos ' : ''}o conceito ${concept} no indicador 2.16`,
       },
     ];
 

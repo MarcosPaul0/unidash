@@ -467,7 +467,7 @@ describe('Assistant topics', () => {
     const partial = await collect('producao_docente');
 
     expect(partial.texts).toContain(
-      'Pelo indicador 2.16, isso corresponde a pelo menos o conceito 4',
+      'A produção registrada alcança pelo menos o conceito 4 no indicador 2.16',
     );
     expect(partial.texts).toContain(
       'Não há registros de produção em 2025 e 2026',
@@ -480,7 +480,7 @@ describe('Assistant topics', () => {
     const complete = await collect('producao_docente');
 
     expect(complete.texts).toContain(
-      'Pelo indicador 2.16, isso corresponde ao conceito 4',
+      'A produção registrada alcança o conceito 4 no indicador 2.16',
     );
     expect(complete.limitations.join(' ')).not.toContain('Faltam registros');
   });

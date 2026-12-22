@@ -95,6 +95,18 @@ describe("assistant page", () => {
     expect(requirement("titulação do NDE")).toHaveTextContent("sem dados no sistema");
   });
 
+  it("ASST-19 leaves in sight the facts the model did not cite, such as the grade", async () => {
+    const grade = "A produção registrada alcança pelo menos o conceito 5 no indicador 2.16";
+    mockAnswer({
+      facts: [...ANSWER.facts, { id: "conceito", text: grade, period: "2024 a 2026" }],
+    });
+    render(<AssistantPage />);
+
+    await ask();
+
+    expect(await screen.findByText(grade)).toBeVisible();
+  });
+
   it("ASST-11 shows every fact when the answer comes without the model text", async () => {
     mockAnswer({ text: null, citedFactIds: [] });
     render(<AssistantPage />);

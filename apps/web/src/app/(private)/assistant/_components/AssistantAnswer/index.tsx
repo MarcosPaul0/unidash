@@ -99,7 +99,7 @@ export function AssistantAnswer({ question, answer }: AssistantAnswerProps) {
         )}
 
         {text && otherFacts.length > 0 && (
-          <details>
+          <details open>
             <summary className="cursor-pointer font-semibold text-primary">
               Outros fatos do tema ({otherFacts.length})
             </summary>

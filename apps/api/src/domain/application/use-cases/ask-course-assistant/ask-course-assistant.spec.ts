@@ -103,7 +103,7 @@ describe('Ask Course Assistant', () => {
 
     expect(fact(answer, 'corte')?.text).toContain(cut);
     expect(fact(answer, 'conceito')?.text).toBe(
-      `Pelo indicador 2.16, isso corresponde ao conceito ${concept}`,
+      `A produção registrada alcança o conceito ${concept} no indicador 2.16`,
     );
   });
 
