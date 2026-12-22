@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { ServerResponse } from 'node:http';
 import { INestApplication, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -10,6 +11,7 @@ import {
   LanguageModelRequest,
 } from '@/domain/application/language-model/language-model';
 import { AppModule } from '@/infra/app.module';
+import { JwtStrategy } from '@/infra/auth/jwt.strategy';
 import { DatabaseModule } from '@/infra/database/database.module';
 import { PrismaService } from '@/infra/database/prisma/prisma.service';
 import { createCourseAssistantFixtures } from 'test/e2e/create-course-assistant-fixtures';
@@ -174,6 +176,47 @@ describe('Ask Course Assistant (E2E)', () => {
       warn.mockRestore();
     },
   );
+
+  test('ASTR-12 does not call the model for a user who left during the authentication', async () => {
+    const users = app.get(JwtStrategy, { strict: false }).usersRepository;
+    const findById = users.findById.bind(users);
+    const user = new AbortController();
+    const left = Promise.withResolvers<void>();
+    app
+      .getHttpServer()
+      .on('request', (_: unknown, response: ServerResponse) =>
+        response.on('close', () => left.resolve()),
+      );
+    const lookup = vi.spyOn(users, 'findById').mockImplementation(async (id) => {
+      user.abort();
+      await left.promise;
+      return findById(id);
+    });
+    languageModel.reply({ tema: 'docente_individual' });
+    await app.listen(0);
+
+    await fetch(
+      `${await app.getUrl()}/course-assistant/${fixtures.course.id}/questions`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${tokenOf(fixtures.admin)}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ question: 'O curso produz?' }),
+        signal: user.signal,
+      },
+    ).catch(() => {});
+    await left.promise;
+    await vi.waitFor(() =>
+      expect(lookup.mock.settledResults[0]?.type).toBe('fulfilled'),
+    );
+    // Tempo de sobra para o controller chamar o modelo, se fosse chamar.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    expect(languageModel.requests).toEqual([]);
+    lookup.mockRestore();
+  });
 
   test('ASTR-09 answers 503 in JSON when the model fails before the topic', async () => {
     languageModel.reply(new LanguageModelError('timeout'));

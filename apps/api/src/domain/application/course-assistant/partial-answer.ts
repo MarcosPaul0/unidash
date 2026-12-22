@@ -23,7 +23,7 @@ export function readPartialAnswer(content: string): WrittenAnswer | null {
     }
 
     return words.length > 0
-      ? { text: words.join(' '), factIds: JSON.parse(factIds) as string[] }
+      ? { text: words.join(' '), factIds: [...new Set(JSON.parse(factIds) as string[])] }
       : null;
   } catch {
     return null;

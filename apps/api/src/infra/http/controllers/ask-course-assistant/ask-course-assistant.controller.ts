@@ -40,6 +40,11 @@ export class AskCourseAssistantController {
     const client = new AbortController();
     response.on('close', () => client.abort());
 
+    // Pode ter saído durante a autenticação, antes deste ouvinte existir.
+    if (response.destroyed) {
+      return;
+    }
+
     // O 200 só sai no primeiro evento: antes dele, um erro ainda tem o próprio status.
     const send = (event: CourseAssistantEvent) => {
       if (!response.headersSent) {

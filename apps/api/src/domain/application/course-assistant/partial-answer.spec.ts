@@ -20,6 +20,12 @@ describe('Partial answer', () => {
     });
   });
 
+  it('ASTR-06 keeps growing when the model repeats a fact', () => {
+    expect(
+      readPartialAnswer('{"fatos": ["a", "a"], "texto": "há produção '),
+    ).toEqual({ text: 'há produção', factIds: ['a'] });
+  });
+
   it.each([
     ['nothing', ''],
     ['an open list of facts', '{"fatos": ["a", '],
