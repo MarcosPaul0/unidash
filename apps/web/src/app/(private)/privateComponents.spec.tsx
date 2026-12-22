@@ -78,11 +78,11 @@ describe("sidebar session", () => {
     expect(screen.getByRole("button", { name: "Sair" })).toBeInTheDocument();
   });
 
-  it("WEB-24 shows a student only the dashboard", () => {
+  it("WEB-24 shows a student only the dashboard and the assistant", () => {
     signIn("student", { activeCourse: makeCourse({ id: "course-1" }) });
     render(<SidebarSession />, { wrapper: Providers });
 
-    expect(linkHrefs()).toEqual(["/dashboard"]);
+    expect(linkHrefs()).toEqual(["/dashboard", "/assistant"]);
     expect(screen.queryByText("Dados do Curso")).not.toBeInTheDocument();
   });
 
@@ -98,6 +98,16 @@ describe("sidebar session", () => {
     expect(hrefs).not.toContain("/course/list");
     expect(hrefs).not.toContain("/teacher/list");
   });
+
+  it.each(["admin", "teacher", "student"] as const)(
+    "ASST-27 shows the assistant link to a logged %s",
+    (role) => {
+      signIn(role);
+      render(<SidebarSession />, { wrapper: Providers });
+
+      expect(screen.getByRole("link", { name: "Assistente" })).toHaveAttribute("href", "/assistant");
+    }
+  );
 
   it("WEB-24 signs the user out, clearing cookies and session, and goes to login", async () => {
     signIn("admin");

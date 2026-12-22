@@ -12,6 +12,7 @@ export const HTTP_STATUS = {
   conflict: 409,
   tooManyRequests: 429,
   internal: 500,
+  serviceUnavailable: 503,
 } as const;
 
 export type HttpStatus = (typeof HTTP_STATUS)[keyof typeof HTTP_STATUS];

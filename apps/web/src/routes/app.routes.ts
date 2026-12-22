@@ -1,6 +1,7 @@
 export const APP_ROUTES = {
   private: {
     dashboard: "/dashboard",
+    assistant: "/assistant",
 
     courses: "/course/list",
     editCourse: "/course/edit/",
