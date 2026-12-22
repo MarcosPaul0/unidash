@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { LanguageModel, LanguageModelError } from '../language-model/language-model';
 import { AssistantTopic, TopicEvidence } from './assistant-topic';
+import { readPartialAnswer } from './partial-answer';
 
 export const ANSWER_PREFIX =
   'Com base nos dados do sistema, podemos inferir que';
@@ -33,6 +34,7 @@ export class AnswerWriter {
     topic: AssistantTopic,
     evidence: TopicEvidence,
     signal: AbortSignal,
+    onPartial?: (written: WrittenAnswer) => void,
   ): Promise<WrittenAnswer> {
     const output = await this.languageModel.generate({
       system: SYSTEM_PROMPT,
@@ -59,6 +61,15 @@ export class AnswerWriter {
         required: ['fatos', 'texto'],
       },
       signal,
+      onPartial:
+        onPartial &&
+        ((content) => {
+          const partial = readPartialAnswer(content);
+
+          if (partial && !mayBecomePrefix(partial.text)) {
+            onPartial({ ...partial, text: removePrefix(partial.text) });
+          }
+        }),
     });
 
     const { texto, fatos } = (output ?? {}) as Record<string, unknown>;
@@ -75,6 +86,11 @@ export class AnswerWriter {
   }
 }
 
+/** O modelo pode repetir a frase inicial: até saber, o parcial espera. */
+function mayBecomePrefix(text: string) {
+  return ANSWER_PREFIX.toLowerCase().startsWith(text.toLowerCase());
+}
+
 function removePrefix(text: string) {
   const trimmed = text.trim();
   const withoutPrefix = trimmed
@@ -84,7 +100,7 @@ function removePrefix(text: string) {
     : trimmed;
 
   // Siglas como "NDE" continuam em maiúsculas.
-  return /^\p{Lu}(\p{Ll}|\s)/u.test(withoutPrefix)
+  return /^\p{Lu}(\p{Ll}|\s|$)/u.test(withoutPrefix)
     ? withoutPrefix.charAt(0).toLowerCase() + withoutPrefix.slice(1)
     : withoutPrefix;
 }

@@ -18,29 +18,46 @@ export class CourseAssistantCSService {
     askCourseAssistantDto: AskCourseAssistantDto,
     { signal, onProgress }: AskOptions = {}
   ): Promise<CourseAssistantAnswer> {
+    let partial: CourseAssistantAnswer | undefined;
     let answer: CourseAssistantAnswer | undefined;
 
-    await apiClient.postStream<CourseAssistantEvent>(
+    const stream = apiClient.postStream<CourseAssistantEvent>(
       `${UNIDASH_API_ROUTES.courseAssistant.ask}${courseId}/questions`,
       askCourseAssistantDto,
       {
         signal,
         onEvent: (event) => {
-          if (event.type === "facts") {
-            onProgress?.(event.answer);
-          }
-
           if (event.type === "answer") {
             answer = event.answer;
+            return;
+          }
+
+          partial =
+            event.type === "facts"
+              ? event.answer
+              : partial && { ...partial, text: event.text };
+
+          if (partial) {
+            onProgress?.(partial);
           }
         },
       }
     );
 
-    if (!answer) {
-      throw new Error("A resposta do assistente foi interrompida.");
+    // Conexão perdida depois dos fatos: eles continuam valendo, sem o texto.
+    const failure = await stream.then(
+      () => new Error("A resposta do assistente foi interrompida."),
+      (error: unknown) => error
+    );
+
+    if (answer) {
+      return answer;
     }
 
-    return answer;
+    if (partial && !signal?.aborted) {
+      return { ...partial, text: null };
+    }
+
+    throw failure;
   }
 }

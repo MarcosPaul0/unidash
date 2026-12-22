@@ -219,6 +219,50 @@ describe("assistant page", () => {
     expect(sendButton()).toBeEnabled();
   });
 
+  it("ASTR-13 shows the text growing over the facts and keeps sending disabled", async () => {
+    const stream = mockStream();
+    render(<AssistantPage />);
+    await ask();
+    await stream.send(FACTS_EVENT);
+
+    for (const text of ["Com base nos dados, o", "Com base nos dados, o NDE se"]) {
+      await stream.send({ type: "text", text });
+
+      expect(screen.getByText(text)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Fatos do sistema" })).toBeInTheDocument();
+      expect(sendButton()).toBeDisabled();
+    }
+
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.queryByText("Escrevendo a explicação…")).not.toBeInTheDocument();
+  });
+
+  const NO_TEXT =
+    "O texto explicativo não ficou disponível. Estes são os fatos calculados pelo sistema.";
+
+  it.each([
+    ["the answer ends without text", async (stream: ReturnType<typeof mockStream>) => {
+      await stream.send({ type: "answer", answer: { ...ANSWER, text: null, citedFactIds: [] } });
+      await stream.end();
+    }],
+    ["the connection drops", (stream: ReturnType<typeof mockStream>) => stream.fail(new TypeError("network error"))],
+    ["the stream ends early", (stream: ReturnType<typeof mockStream>) => stream.end()],
+  ])("ASTR-15 removes the partial text and keeps the facts when %s", async (_, finish) => {
+    const stream = mockStream();
+    render(<AssistantPage />);
+    await ask();
+    await stream.send(FACTS_EVENT);
+    await stream.send({ type: "text", text: "Texto pela metade" });
+
+    await finish(stream);
+
+    const answer = within(screen.getByRole("article"));
+    expect(answer.queryByText("Texto pela metade")).not.toBeInTheDocument();
+    expect(answer.getByText(NO_TEXT)).toBeInTheDocument();
+    expect(answer.getByText("Em 2024 houve 7 reuniões do NDE", { exact: false, selector: "section:first-of-type li" })).toBeInTheDocument();
+    expect(sendButton()).toBeEnabled();
+  });
+
   it("ASST-17 sends a suggested question on click and shows its answer", async () => {
     const post = mockAnswer();
     render(<AssistantPage />);

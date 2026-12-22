@@ -118,4 +118,80 @@ describe('Language model strategy', () => {
       }),
     ).rejects.toMatchObject({ reason: 'timeout' });
   });
+
+  describe('streaming', () => {
+    const line = (content: string, done = false) =>
+      `${JSON.stringify({ message: { content }, done })}\n`;
+
+    /** O servidor envia os pedaços um a um e, se pedido, corta a conexão. */
+    const stream = (chunks: (string | Buffer)[], { cut = false } = {}) => {
+      server.removeAllListeners('request');
+      server.on('request', async (request, response) => {
+        let body = '';
+        for await (const chunk of request) body += chunk;
+        received.push({ url: request.url, body: JSON.parse(body) });
+
+        for (const chunk of chunks) {
+          response.write(chunk);
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+
+        if (cut) response.destroy();
+        else response.end();
+      });
+    };
+
+    const generate = async (
+      onPartial: (content: string) => void,
+      signal = AbortSignal.timeout(5000),
+    ) =>
+      (await ollama()).generate({ system: '', user: '', schema: {}, signal, onPartial });
+
+    it('ASTR-06 reports what was written so far, even split inside a character', async () => {
+      const bytes = Buffer.from(line('{"t":"há') + line(' fim"}') + line('', true));
+      const middleOfAccent = bytes.indexOf(Buffer.from('á')) + 1;
+      stream([bytes.subarray(0, middleOfAccent), bytes.subarray(middleOfAccent)]);
+      const partials: string[] = [];
+
+      const output = await generate((content) => partials.push(content));
+
+      expect(output).toEqual({ t: 'há fim' });
+      expect(partials).toEqual(['{"t":"há', '{"t":"há fim"}', '{"t":"há fim"}']);
+      expect(received[0].body.stream).toBe(true);
+    });
+
+    it.each([
+      ['an error line', [line('{"t"'), '{"error":"out of memory"}\n'], {}],
+      ['an early end', [line('{"t":1}')], {}],
+      ['a lost connection', [line('{"t":1}')], { cut: true }],
+    ])('ASTR-08 reports %s in the middle as unavailable', async (_, chunks, options) => {
+      stream(chunks, options);
+
+      await expect(generate(() => {})).rejects.toMatchObject({
+        reason: 'unavailable',
+      });
+    });
+
+    it('ASTR-08 reports the time limit in the middle of the text', async () => {
+      server.removeAllListeners('request');
+      server.on('request', (_, response) => void response.write(line('{"t"')));
+      const partials: string[] = [];
+
+      await expect(
+        generate((content) => partials.push(content), AbortSignal.timeout(100)),
+      ).rejects.toMatchObject({ reason: 'timeout' });
+      expect(partials).toEqual(['{"t"']);
+    });
+
+    it('ASTR-08 rejects with the original error when the listener fails', async () => {
+      stream([line('{"t":1}'), line('', true)]);
+      const failure = new Error('ouvinte');
+
+      await expect(
+        generate(() => {
+          throw failure;
+        }),
+      ).rejects.toBe(failure);
+    });
+  });
 });

@@ -149,13 +149,30 @@ export class AskCourseAssistantUseCase {
         });
       }
 
+      let sentLength = 0;
       onProgress?.({
         type: 'facts',
         answer: topicAnswer(topic, evidence, null),
       });
 
       const written = await this.writer
-        .write(maskedQuestion, topic, evidence, deadline.signal)
+        .write(
+          maskedQuestion,
+          topic,
+          evidence,
+          deadline.signal,
+          onProgress &&
+            ((partial) => {
+              // Sempre do começo até aqui: um trecho reprovado segura o resto.
+              if (
+                partial.text.length > sentLength &&
+                isAnswerSupported(partial, topic, evidence)
+              ) {
+                sentLength = partial.text.length;
+                onProgress({ type: 'text', text: withPrefix(partial.text) });
+              }
+            }),
+        )
         .catch(asLanguageModelError);
 
       if (written instanceof LanguageModelError) {
@@ -190,6 +207,10 @@ function asLanguageModelError(error: unknown): LanguageModelError {
   throw error;
 }
 
+function withPrefix(text: string) {
+  return `${ANSWER_PREFIX} ${text}`;
+}
+
 function topicAnswer(
   topic: AssistantTopic,
   evidence: TopicEvidence,
@@ -198,7 +219,7 @@ function topicAnswer(
   return {
     status: 'answered',
     topic: { id: topic.id, label: topic.label, indicator: topic.indicator },
-    text: written && `${ANSWER_PREFIX} ${written.text}`,
+    text: written && withPrefix(written.text),
     facts: evidence.facts.map(({ id, text, period }) => ({ id, text, period })),
     citedFactIds: written?.factIds ?? [],
     requirements: evidence.requirements,

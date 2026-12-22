@@ -4,8 +4,10 @@ import {
   LanguageModelError,
   LanguageModelRequest,
 } from '@/domain/application/language-model/language-model';
+import type { AssistantProgress } from '@/domain/application/use-cases/ask-course-assistant/ask-course-assistant';
 import { AssistantUnavailableError } from '@/domain/application/use-cases/errors/assistant-unavailable-error';
 import { makeCourseAssistant } from 'test/course-assistant/make-course-assistant';
+import { writtenSlowly } from 'test/language-model/fake-language-model';
 
 const NOTICE =
   'Inferência automática com base nos dados do sistema. Não é avaliação oficial do INEP.';
@@ -378,6 +380,112 @@ describe('Ask Course Assistant', () => {
     expect(await assistant.ask('O curso produz?')).toMatchObject({
       text: `${PREFIX} em 2024 houve 10 produções.`,
       citedFactIds: ['total_2024'],
+    });
+  });
+
+  async function textsShown(texto: string, fatos: string[]) {
+    assistant.addTeacher({ 2024: 10 });
+    assistant.languageModel.reply(
+      { tema: 'producao_docente' },
+      writtenSlowly({ texto, fatos }),
+    );
+    const events: AssistantProgress[] = [];
+    const { value } = await assistant.sut.execute({
+      courseId: assistant.courseId,
+      question: 'O curso produz?',
+      onProgress: (event) => events.push(event),
+    });
+
+    return {
+      texts: events.flatMap((event) =>
+        event.type === 'text' ? [event.text.replace(`${PREFIX} `, '')] : [],
+      ),
+      result: value as {
+        answer: CourseAssistantAnswer;
+        writingFailure: string | null;
+      },
+    };
+  }
+
+  it.each([
+    'em 2024 houve 10 produções no curso.',
+    'Em 2024 houve 10 produções no curso.',
+    `${PREFIX} em 2024 houve 10 produções no curso.`,
+  ])('ASTR-06 shows "%s" growing by whole words, each once', async (texto) => {
+    const { texts, result } = await textsShown(texto, ['total_2024']);
+
+    expect(texts).toEqual([
+      'em',
+      'em 2024 houve',
+      'em 2024 houve 10 produções',
+      'em 2024 houve 10 produções no',
+    ]);
+    expect(result.answer.text).toBe(
+      `${PREFIX} em 2024 houve 10 produções no curso.`,
+    );
+  });
+
+  it.each([
+    ['an invented number', 'há produção e 77 artigos no curso.', ['corte'], 'há produção e'],
+    ['a number of a fact it does not cite', 'são 10 produções no curso.', ['corte'], 'são'],
+    ['a number in words', 'há trinta docentes no curso.', ['corte'], 'há'],
+    ['a multiple of a known number', 'são 10 mil produções no curso.', ['total_2024'], 'são'],
+    ['another concept', 'alcança pelo menos o conceito 3 no curso.', ['conceito'], 'alcança pelo menos o'],
+    ['the concept without "pelo menos"', 'alcança o conceito 5 no curso.', ['conceito'], 'alcança o'],
+  ])('ASTR-07 never shows %s nor what follows it', async (_, texto, fatos, last) => {
+    const { texts, result } = await textsShown(texto, fatos);
+
+    expect(texts.at(-1)).toBe(last);
+    // ASTR-08: reprovado, termina com os fatos e sem texto.
+    expect(result).toMatchObject({
+      writingFailure: 'rejected',
+      answer: { text: null, citedFactIds: [] },
+    });
+    expect(result.answer.facts.length).toBeGreaterThan(0);
+  });
+
+  it('ASTR-07 shows the concept once its value confirms it', async () => {
+    const { texts } = await textsShown(
+      'alcança pelo menos o conceito 5 no curso.',
+      ['conceito'],
+    );
+
+    expect(texts.slice(-2)).toEqual([
+      'alcança pelo menos o',
+      'alcança pelo menos o conceito 5 no',
+    ]);
+  });
+
+  it('ASTR-07 shows nothing before the end when the facts are unknown', async () => {
+    const { texts } = await textsShown('há produção no curso.', ['inventado']);
+
+    expect(texts).toEqual([]);
+  });
+
+  it('ASTR-08 ends without text when the model stops in the middle', async () => {
+    assistant.addTeacher({ 2024: 10 });
+    assistant.languageModel.reply(
+      { tema: 'producao_docente' },
+      ({ onPartial }: LanguageModelRequest) => {
+        onPartial?.('{"fatos":["corte"],"texto":"há produção no ');
+        throw new LanguageModelError('timeout');
+      },
+    );
+    const onProgress = vi.fn();
+
+    const { value } = await assistant.sut.execute({
+      courseId: assistant.courseId,
+      question: 'O curso produz?',
+      onProgress,
+    });
+
+    expect(onProgress).toHaveBeenLastCalledWith({
+      type: 'text',
+      text: `${PREFIX} há produção no`,
+    });
+    expect(value).toMatchObject({
+      writingFailure: 'timeout',
+      answer: { text: null, facts: [{ id: 'corte' }, {}, {}, {}] },
     });
   });
 

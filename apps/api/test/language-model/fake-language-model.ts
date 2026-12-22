@@ -5,6 +5,19 @@ import {
 
 type Reply = unknown | ((request: LanguageModelRequest) => unknown);
 
+/** Resposta escrita aos poucos, um caractere por vez, como um modelo com streaming. */
+export function writtenSlowly(answer: { texto: string; fatos: string[] }) {
+  return ({ onPartial }: LanguageModelRequest) => {
+    const content = JSON.stringify({ fatos: answer.fatos, texto: answer.texto });
+
+    for (let end = 1; end <= content.length; end++) {
+      onPartial?.(content.slice(0, end));
+    }
+
+    return JSON.parse(content) as unknown;
+  };
+}
+
 /** Devolve as respostas na ordem em que foram enfileiradas. */
 export class FakeLanguageModel implements LanguageModel {
   public requests: LanguageModelRequest[] = [];

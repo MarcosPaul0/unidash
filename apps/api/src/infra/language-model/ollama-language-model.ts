@@ -1,6 +1,5 @@
 import http, { type IncomingMessage } from 'node:http';
 import https from 'node:https';
-import { text } from 'node:stream/consumers';
 import { Injectable } from '@nestjs/common';
 import {
   LanguageModel,
@@ -8,6 +7,12 @@ import {
   LanguageModelRequest,
 } from '@/domain/application/language-model/language-model';
 import { EnvService } from '../env/env.service';
+
+interface OllamaLine {
+  message?: { content?: string };
+  done?: boolean;
+  error?: string;
+}
 
 @Injectable()
 export class OllamaLanguageModel implements LanguageModel {
@@ -18,11 +23,14 @@ export class OllamaLanguageModel implements LanguageModel {
     user,
     schema,
     signal,
+    onPartial,
   }: LanguageModelRequest): Promise<unknown> {
-    const content = await this.chat(
+    let content = '';
+
+    for await (const piece of this.chat(
       {
         model: this.envService.get('LLM_MODEL'),
-        stream: false,
+        stream: onPartial !== undefined,
         think: false,
         format: schema,
         keep_alive: '30m',
@@ -33,7 +41,10 @@ export class OllamaLanguageModel implements LanguageModel {
         ],
       },
       signal,
-    );
+    )) {
+      content += piece;
+      onPartial?.(content);
+    }
 
     try {
       return JSON.parse(content);
@@ -42,21 +53,36 @@ export class OllamaLanguageModel implements LanguageModel {
     }
   }
 
-  private async chat(body: object, signal: AbortSignal): Promise<string> {
+  /** Os pedaços do texto do modelo. Só falhas do Ollama viram LanguageModelError. */
+  private async *chat(
+    body: object,
+    signal: AbortSignal,
+  ): AsyncGenerator<string> {
+    let isDone = false;
+
     try {
       const response = await this.post(body, signal);
-      const content = await text(response);
 
       if (response.statusCode !== 200) {
-        throw new LanguageModelError('unavailable');
+        response.resume();
+        throw new Error(`Ollama: ${response.statusCode}`);
       }
 
-      return String(JSON.parse(content).message?.content);
-    } catch (error) {
-      if (error instanceof LanguageModelError) {
-        throw error;
+      for await (const line of linesOf(response)) {
+        const { message, done, error } = JSON.parse(line) as OllamaLine;
+
+        if (error !== undefined) {
+          throw new Error('Ollama: erro no meio da resposta');
+        }
+
+        isDone = done !== false;
+        yield message?.content ?? '';
       }
 
+      if (!isDone) {
+        throw new Error('Ollama: resposta interrompida');
+      }
+    } catch {
       throw new LanguageModelError(signal.aborted ? 'timeout' : 'unavailable');
     }
   }
@@ -79,5 +105,21 @@ export class OllamaLanguageModel implements LanguageModel {
         .on('error', reject)
         .end(JSON.stringify(body));
     });
+  }
+}
+
+/** Uma linha JSON por pedaço; sem streaming, uma linha só. */
+async function* linesOf(response: IncomingMessage): AsyncGenerator<string> {
+  let pending = '';
+  response.setEncoding('utf8');
+
+  for await (const chunk of response) {
+    const lines = (pending + chunk).split('\n');
+    pending = lines.pop()!;
+    yield* lines;
+  }
+
+  if (pending) {
+    yield pending;
   }
 }

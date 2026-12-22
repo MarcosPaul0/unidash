@@ -12,6 +12,11 @@ export interface LanguageModelRequest {
   /** JSON Schema da resposta. Nem todo modelo o respeita: quem chama valida. */
   schema: Record<string, unknown>;
   signal: AbortSignal;
+  /**
+   * Recebe tudo o que o modelo já escreveu, a cada pedaço. Um provedor sem
+   * streaming pode ignorá-la: a resposta completa ainda volta no fim.
+   */
+  onPartial?: (content: string) => void;
 }
 
 /** Strategy: cada provedor de LLM é uma implementação deste contrato. */
