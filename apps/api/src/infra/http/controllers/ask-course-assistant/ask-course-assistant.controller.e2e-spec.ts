@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -86,5 +87,88 @@ describe('Ask Course Assistant (E2E)', () => {
         },
       ]),
     );
+  });
+
+  test.each([
+    ['2 characters', 'ab', 400],
+    ['blank spaces around 2 characters', '  ab  ', 400],
+    ['501 characters', 'a'.repeat(501), 400],
+    ['no question', undefined, 400],
+    ['a number', 12345, 400],
+    ['3 characters', 'abc', 200],
+    ['500 characters', 'a'.repeat(500), 200],
+  ])('ASST-02 answers %s with the expected status', async (_, question, status) => {
+    languageModel.reply({ tema: 'docente_individual' });
+
+    expect((await ask(question)).statusCode).toBe(status);
+    expect(languageModel.requests).toHaveLength(status === 200 ? 1 : 0);
+  });
+
+  test('ASST-03 answers 404 for a course that does not exist, without calling the model', async () => {
+    const response = await ask('O curso produz?', { courseId: randomUUID() });
+
+    expect(response.statusCode).toBe(404);
+    expect(languageModel.requests).toEqual([]);
+  });
+
+  test('ASST-13 refuses a request without a valid session', async () => {
+    const send = () =>
+      request(app.getHttpServer())
+        .post(`/course-assistant/${fixtures.course.id}/questions`)
+        .send({ question: 'O curso produz?' });
+
+    expect((await send()).statusCode).toBe(401);
+    expect(
+      (await send().set('Authorization', 'Bearer invalido')).statusCode,
+    ).toBe(401);
+    expect(languageModel.requests).toEqual([]);
+  });
+
+  test('ASST-13 accepts a user of any role', async () => {
+    const teacher = await fixtures.makeTeacher('Ana Prado');
+
+    for (const user of [fixtures.admin, fixtures.student, teacher.user]) {
+      languageModel.reply({ tema: 'docente_individual' });
+      expect((await ask('O curso produz?', { user })).statusCode).toBe(200);
+    }
+  });
+
+  test('ASST-21 leaves no trace of question or answer in the database or in the log', async () => {
+    const prisma = app.get(PrismaService);
+    const written: string[] = [];
+    const capture = (chunk: unknown) => {
+      written.push(String(chunk));
+      return true;
+    };
+    const spies = [
+      vi.spyOn(process.stdout, 'write').mockImplementation(capture),
+      vi.spyOn(process.stderr, 'write').mockImplementation(capture),
+      ...(['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
+        vi.spyOn(console, method).mockImplementation(capture),
+      ),
+    ];
+    await fixtures.makeTeacher('Ana Prado', { [YEAR]: 9 });
+    languageModel.reply(
+      { tema: 'producao_docente' },
+      { texto: 'há zebrazul.', fatos: ['corte'] },
+    );
+
+    const response = await ask('Existe abacatexto na produção?');
+    spies.forEach((spy) => spy.mockRestore());
+
+    expect(response.body.text).toContain('zebrazul');
+    expect(written.join('\n')).not.toMatch(/abacatexto|zebrazul/);
+
+    const tables = await prisma.$queryRaw<{ name: string }[]>`
+      SELECT table_name::text AS name FROM information_schema.tables
+      WHERE table_schema = current_schema()`;
+    expect(tables.length).toBeGreaterThan(20);
+
+    for (const { name } of tables) {
+      const rows = await prisma.$queryRawUnsafe<unknown[]>(
+        `SELECT 1 FROM "${name}" AS t WHERE t::text ~ 'abacatexto|zebrazul'`,
+      );
+      expect(rows).toEqual([]);
+    }
   });
 });

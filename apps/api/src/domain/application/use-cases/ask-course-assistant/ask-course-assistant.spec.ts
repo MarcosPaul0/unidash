@@ -1,7 +1,10 @@
+import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 import { makeCourseAssistant } from 'test/course-assistant/make-course-assistant';
 
 const NOTICE =
   'Inferência automática com base nos dados do sistema. Não é avaliação oficial do INEP.';
+const INDIVIDUAL_MESSAGE =
+  'O assistente só trata de dados agregados do curso, não de docentes individualmente.';
 const PREFIX = 'Com base nos dados do sistema, podemos inferir que';
 
 describe('Ask Course Assistant', () => {
@@ -122,5 +125,85 @@ describe('Ask Course Assistant', () => {
     expect(fact(answer, 'corte')?.text).toContain('1 dos 3 docentes ativos');
     expect(fact(answer, 'conceito')?.text).toContain('conceito 1');
     expect(fact(answer, 'total_2024')?.text).toContain('9 produções');
+  });
+
+  it('ASST-03 reports a missing course without calling the model', async () => {
+    const result = await assistant.sut.execute({
+      courseId: 'outro-curso',
+      question: 'O curso produz?',
+    });
+
+    expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+    expect(assistant.languageModel.requests).toEqual([]);
+  });
+
+  it('ASST-10 keeps names and e-mails of the database out of the prompts', async () => {
+    assistant.addTeacher(
+      { 2024: 10 },
+      { name: 'Ana Prado', email: 'ana.prado@unifei.edu.br' },
+    );
+    modelWrites('há produção.');
+
+    await assistant.ask('Os professores publicam bastante?');
+
+    const prompts = JSON.stringify(assistant.languageModel.requests);
+    expect(assistant.languageModel.requests).toHaveLength(2);
+    expect(prompts).toContain('1 dos 1 docentes ativos');
+    expect(prompts).not.toMatch(/Ana|Prado|unifei/);
+  });
+
+  it('ASST-10 masks e-mails and sequences of 6 or more digits typed in the question', async () => {
+    assistant.addTeacher({ 2024: 10 });
+    modelWrites('há produção.');
+
+    await assistant.ask(
+      'Sou jose@unifei.edu.br, matrícula 2019004321 e turma 12345: houve produção em 2024?',
+    );
+
+    assistant.languageModel.requests.forEach(({ user }) => {
+      expect(user).toContain(
+        'Sou [dado removido] matrícula [dado removido] e turma 12345: houve produção em 2024?',
+      );
+    });
+    expect(assistant.languageModel.requests).toHaveLength(2);
+  });
+
+  it.each(['A Ana Conceição publica pouco?', 'ANA CONCEICAO, publica?'])(
+    'ASST-12 refuses "%s", which names a teacher of the course, before the model',
+    async (question) => {
+      assistant.addTeacher({ 2024: 10 }, { name: 'Ana Conceição' });
+
+      const answer = await assistant.ask(question);
+
+      expect(answer).toMatchObject({
+        status: 'individual',
+        text: INDIVIDUAL_MESSAGE,
+        facts: [],
+      });
+      expect(assistant.languageModel.requests).toEqual([]);
+    },
+  );
+
+  it('ASST-12 refuses a question classified as individual without writing an answer', async () => {
+    assistant.addTeacher({ 2024: 10 }, { name: 'Ana Conceição' });
+    assistant.languageModel.reply({ tema: 'docente_individual' });
+
+    const answer = await assistant.ask('Qual professor é o pior orientador?');
+
+    expect(answer).toMatchObject({
+      status: 'individual',
+      text: INDIVIDUAL_MESSAGE,
+      facts: [],
+    });
+    expect(assistant.languageModel.requests).toHaveLength(1);
+  });
+
+  it('ASST-12 still answers when a word only starts like a teacher name', async () => {
+    assistant.addTeacher({ 2024: 10 }, { name: 'Ana' });
+    modelWrites('há produção.');
+
+    expect((await assistant.ask('Faça a análise da produção')).status).toBe(
+      'answered',
+    );
   });
 });

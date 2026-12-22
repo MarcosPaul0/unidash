@@ -36,6 +36,7 @@ export function makeCourseAssistant() {
 
   const sut = new AskCourseAssistantUseCase(
     coursesRepository,
+    teacherCoursesRepository,
     catalog,
     new QuestionClassifier(languageModel, catalog),
     new AnswerWriter(languageModel),
