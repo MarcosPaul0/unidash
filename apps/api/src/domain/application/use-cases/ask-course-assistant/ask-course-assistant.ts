@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { CourseAssistantAnswer } from '@repo/shared';
+import type { CourseAssistantAnswer, CourseAssistantEvent } from '@repo/shared';
 import { Either, left, right } from '@/core/either';
 import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 import { isAnswerSupported } from '../../course-assistant/answer-validator';
@@ -39,9 +39,16 @@ const INDIVIDUAL_MESSAGE =
 const INCONCLUSIVE_MESSAGE =
   'Não é possível chegar a uma conclusão com os dados do sistema.';
 
+/** O que já dá para mostrar antes de a resposta terminar. */
+export type AssistantProgress = Exclude<
+  CourseAssistantEvent,
+  { type: 'answer' }
+>;
+
 interface AskCourseAssistantUseCaseRequest {
   courseId: string;
   question: string;
+  onProgress?: (progress: AssistantProgress) => void;
 }
 
 /** Por que a resposta saiu sem o texto do modelo. */
@@ -66,6 +73,7 @@ export class AskCourseAssistantUseCase {
   async execute({
     courseId,
     question,
+    onProgress,
   }: AskCourseAssistantUseCaseRequest): Promise<AskCourseAssistantUseCaseResponse> {
     const course = await this.coursesRepository.findById(courseId);
 
@@ -140,6 +148,11 @@ export class AskCourseAssistantUseCase {
           writingFailure: null,
         });
       }
+
+      onProgress?.({
+        type: 'facts',
+        answer: topicAnswer(topic, evidence, null),
+      });
 
       const written = await this.writer
         .write(maskedQuestion, topic, evidence, deadline.signal)

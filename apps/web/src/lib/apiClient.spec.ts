@@ -60,6 +60,52 @@ describe("ApiClient", () => {
     vi.unstubAllGlobals();
   });
 
+  it("ASTR-17 renews an expired session and sends the streamed question again", async () => {
+    const calls = stubFetch((call) => {
+      if (isRefresh(call)) return json({ accessToken: "new-token" });
+      return authorizationOf(call) === "Bearer new-token"
+        ? new Response('{"n":1}\n{"n":2}\n')
+        : json({ message: "Unauthorized", statusCode: 401 }, 401);
+    });
+    const client = await makeClient();
+    const events: unknown[] = [];
+
+    await client.postStream("/ask", { q: 1 }, { onEvent: (event) => events.push(event) });
+
+    expect(events).toEqual([{ n: 1 }, { n: 2 }]);
+    expect(calls.filter(isRefresh)).toHaveLength(1);
+    expect(calls.at(-1)!.init).toMatchObject({ method: "POST", body: '{"q":1}' });
+  });
+
+  it("ASTR-05 delivers each line as it arrives, even when split inside a character", async () => {
+    const bytes = new TextEncoder().encode('{"t":"há"}\n{"t":"fim"}\n');
+    let push: (from: number, to?: number) => void = () => {};
+    let close = () => {};
+    stubFetch(
+      () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              push = (from, to) => controller.enqueue(bytes.slice(from, to));
+              close = () => controller.close();
+            },
+          })
+        )
+    );
+    const client = await makeClient();
+    const events: unknown[] = [];
+    const finished = client.postStream("/ask", {}, { onEvent: (event) => events.push(event) });
+
+    await vi.waitFor(() => push(0, 8));
+    push(8, 14);
+    await vi.waitFor(() => expect(events).toEqual([{ t: "há" }]));
+
+    push(14);
+    close();
+    await finished;
+    expect(events).toEqual([{ t: "há" }, { t: "fim" }]);
+  });
+
   it("WEB-10 refreshes once on a 401, stores the new token and retries the request with it", async () => {
     const calls = stubFetch((call) => {
       if (isRefresh(call)) return json({ accessToken: "new-token" });

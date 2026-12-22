@@ -31,3 +31,11 @@ export interface CourseAssistantAnswer {
   availableTopics: string[];
   notice: string;
 }
+
+/** A resposta chega em linhas, um evento por linha; "answer" é sempre a última. */
+export type CourseAssistantEvent =
+  /** Resposta sem texto e sem fatos citados, enquanto o modelo escreve. */
+  | { type: "facts"; answer: CourseAssistantAnswer }
+  /** Texto conferido até aqui, não só o trecho novo. */
+  | { type: "text"; text: string }
+  | { type: "answer"; answer: CourseAssistantAnswer };

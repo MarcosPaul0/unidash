@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { INestApplication, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
+import type { CourseAssistantEvent } from '@repo/shared';
 import request from 'supertest';
 import {
   LanguageModel,
@@ -46,7 +47,19 @@ describe('Ask Course Assistant (E2E)', () => {
   const tokenOf = (user: { id: string; role: string }) =>
     jwt.sign({ sub: user.id, userRole: user.role });
 
-  const ask = (
+  const readEvents = (
+    response: NodeJS.ReadableStream,
+    done: (error: null, events: CourseAssistantEvent[]) => void,
+  ) => {
+    let content = '';
+    response.setEncoding('utf8');
+    response.on('data', (chunk) => (content += chunk));
+    response.on('end', () =>
+      done(null, content.trim().split('\n').map((line) => JSON.parse(line))),
+    );
+  };
+
+  const askForEvents = (
     question: unknown,
     {
       courseId = fixtures.course.id,
@@ -56,7 +69,88 @@ describe('Ask Course Assistant (E2E)', () => {
     request(app.getHttpServer())
       .post(`/course-assistant/${courseId}/questions`)
       .set('Authorization', `Bearer ${tokenOf(user)}`)
-      .send({ question });
+      .send({ question })
+      .buffer(true)
+      .parse(readEvents as never);
+
+  /** A resposta completa é a última linha; um erro vem em uma linha só. */
+  const ask = async (...args: Parameters<typeof askForEvents>) => {
+    const response = await askForEvents(...args);
+    const last = response.body.at(-1);
+    response.body = last.type === 'answer' ? last.answer : last;
+
+    return response;
+  };
+
+  test('ASTR-05 sends the facts before the model writes, and the whole answer last', async () => {
+    await fixtures.makeTeacher('Ana Prado', { [YEAR]: 9 });
+    const release = Promise.withResolvers<unknown>();
+    languageModel.reply({ tema: 'producao_docente' }, () => release.promise);
+    await app.listen(0);
+
+    const response = await fetch(
+      `${await app.getUrl()}/course-assistant/${fixtures.course.id}/questions`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${tokenOf(fixtures.admin)}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ question: 'O curso produz?' }),
+      },
+    );
+    const reader = response.body!.getReader();
+    const readLine = async () =>
+      JSON.parse(new TextDecoder().decode((await reader.read()).value));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('x-ndjson');
+    const first = await readLine();
+    expect(first).toMatchObject({
+      type: 'facts',
+      answer: { status: 'answered', text: null, citedFactIds: [] },
+    });
+
+    release.resolve({ texto: 'há produção.', fatos: ['corte'] });
+
+    expect(await readLine()).toEqual({
+      type: 'answer',
+      answer: {
+        ...first.answer,
+        text: 'Com base nos dados do sistema, podemos inferir que há produção.',
+        citedFactIds: ['corte'],
+      },
+    });
+    expect((await reader.read()).done).toBe(true);
+  });
+
+  test('ASTR-09 answers 503 in JSON when the model fails before the topic', async () => {
+    languageModel.reply(new LanguageModelError('timeout'));
+
+    const response = await askForEvents('O curso produz?');
+
+    expect(response.statusCode).toBe(503);
+    expect(response.get('Content-Type')).toContain('application/json');
+    expect(response.body).toEqual([
+      expect.objectContaining({
+        message:
+          'O assistente está indisponível no momento. Tente novamente em instantes.',
+      }),
+    ]);
+  });
+
+  test.each(['docente_individual', 'nenhum', 'tcc'])(
+    'ASTR-10 sends the answer at once for %s, which needs no writing',
+    async (tema) => {
+      languageModel.reply({ tema });
+
+      const { body } = await askForEvents('O curso produz?');
+
+      expect(body.map((event: CourseAssistantEvent) => event.type)).toEqual([
+        'answer',
+      ]);
+    },
+  );
 
   test('ASST-01 answers from the stored productions of the course only', async () => {
     const otherCourse = await createCourseAssistantFixtures(

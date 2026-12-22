@@ -346,6 +346,41 @@ describe('Ask Course Assistant', () => {
     expect((await pending).value).toMatchObject({ reason: 'timeout' });
   });
 
+  it('ASTR-05 reports topic, facts, requirements and limitations before the model writes', async () => {
+    assistant.addTeacher({ 2024: 10 });
+    const onProgress = vi.fn();
+    assistant.languageModel.reply({ tema: 'producao_docente' }, () => {
+      expect(onProgress).toHaveBeenCalledTimes(1);
+      return { texto: 'há produção.', fatos: ['corte'] };
+    });
+
+    const { value } = await assistant.sut.execute({
+      courseId: assistant.courseId,
+      question: 'O curso produz?',
+      onProgress,
+    });
+    const { answer } = value as { answer: CourseAssistantAnswer };
+
+    // ASTR-11: a resposta final só acrescenta o texto e os fatos citados.
+    expect(answer.text).toBe(`${PREFIX} há produção.`);
+    expect(onProgress.mock.calls).toEqual([
+      [{ type: 'facts', answer: { ...answer, text: null, citedFactIds: [] } }],
+    ]);
+    expect(answer.facts.length).toBeGreaterThan(0);
+    expect(answer.requirements.length).toBeGreaterThan(0);
+    expect(answer.limitations.length).toBeGreaterThan(0);
+  });
+
+  it('ASTR-11 ends with the approved text, its opening and the cited facts', async () => {
+    assistant.addTeacher({ 2024: 10 });
+    modelWrites('em 2024 houve 10 produções.', ['total_2024']);
+
+    expect(await assistant.ask('O curso produz?')).toMatchObject({
+      text: `${PREFIX} em 2024 houve 10 produções.`,
+      citedFactIds: ['total_2024'],
+    });
+  });
+
   it('ASTR-01 gives up exactly at the configured limit', async () => {
     vi.useFakeTimers();
     assistant = makeCourseAssistant({ timeLimitInMs: 5_000 });

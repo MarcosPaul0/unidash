@@ -2,17 +2,19 @@ import {
   BadRequestException,
   Body,
   Controller,
-  HttpCode,
   Logger,
   NotFoundException,
   Param,
   Post,
+  Res,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
   askCourseAssistantDtoSchema,
   type AskCourseAssistantDto,
+  type CourseAssistantEvent,
 } from '@repo/shared';
+import type { Response } from 'express';
 import { z } from 'zod';
 import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 import { AskCourseAssistantUseCase } from '@/domain/application/use-cases/ask-course-assistant/ask-course-assistant';
@@ -27,16 +29,29 @@ export class AskCourseAssistantController {
   constructor(private askCourseAssistant: AskCourseAssistantUseCase) {}
 
   @Post()
-  @HttpCode(200)
   @LimitByUser()
   async handle(
     @Param('courseId', new ZodValidationPipe(z.uuid())) courseId: string,
     @Body(new ZodValidationPipe(askCourseAssistantDtoSchema))
     { question }: AskCourseAssistantDto,
+    @Res() response: Response,
   ) {
+    // O 200 só sai no primeiro evento: antes dele, um erro ainda tem o próprio status.
+    const send = (event: CourseAssistantEvent) => {
+      if (!response.headersSent) {
+        response.writeHead(200, {
+          'Content-Type': 'application/x-ndjson; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+      }
+
+      response.write(`${JSON.stringify(event)}\n`);
+    };
+
     const result = await this.askCourseAssistant.execute({
       courseId,
       question,
+      onProgress: send,
     });
 
     if (result.isLeft()) {
@@ -62,6 +77,7 @@ export class AskCourseAssistantController {
       this.logger.warn(`Resposta sem o texto do modelo: ${writingFailure}`);
     }
 
-    return answer;
+    send({ type: 'answer', answer });
+    response.end();
   }
 }

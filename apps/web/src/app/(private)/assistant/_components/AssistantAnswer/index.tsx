@@ -15,11 +15,23 @@ import { REQUIREMENT_STATUS } from "./assistantAnswer.constant";
 interface AssistantAnswerProps {
   question: string;
   answer: CourseAssistantAnswer;
+  /** O modelo ainda escreve: o texto pode faltar ou estar pela metade. */
+  isWriting?: boolean;
 }
 
-export function AssistantAnswer({ question, answer }: AssistantAnswerProps) {
+const WRITING_MESSAGE = "Escrevendo a explicação…";
+
+export const NO_TEXT_MESSAGE =
+  "O texto explicativo não ficou disponível. Estes são os fatos calculados pelo sistema.";
+
+export function AssistantAnswer({
+  question,
+  answer,
+  isWriting = false,
+}: AssistantAnswerProps) {
   const { topic, text, facts, citedFactIds, requirements } = answer;
 
+  const hasCitedFacts = text !== null && !isWriting;
   const citedFacts = facts.filter((fact) => citedFactIds.includes(fact.id));
   const otherFacts = facts.filter((fact) => !citedFactIds.includes(fact.id));
 
@@ -38,17 +50,16 @@ export function AssistantAnswer({ question, answer }: AssistantAnswerProps) {
 
       <CardContent className="flex flex-col gap-6">
         <p className="text-lg">
-          {text ??
-            "O texto explicativo não ficou disponível. Estes são os fatos calculados pelo sistema."}
+          {text ?? (isWriting ? WRITING_MESSAGE : NO_TEXT_MESSAGE)}
         </p>
 
-        {text && citedFacts.length > 0 && (
+        {hasCitedFacts && citedFacts.length > 0 && (
           <Section title="Fatos citados">
             <FactList facts={citedFacts} />
           </Section>
         )}
 
-        {!text && facts.length > 0 && (
+        {!hasCitedFacts && facts.length > 0 && (
           <Section title="Fatos do sistema">
             <FactList facts={facts} />
           </Section>
@@ -98,7 +109,7 @@ export function AssistantAnswer({ question, answer }: AssistantAnswerProps) {
           </Section>
         )}
 
-        {text && otherFacts.length > 0 && (
+        {hasCitedFacts && otherFacts.length > 0 && (
           <details open>
             <summary className="cursor-pointer font-semibold text-primary">
               Outros fatos do tema ({otherFacts.length})

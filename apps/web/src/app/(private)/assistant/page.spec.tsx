@@ -1,6 +1,9 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { CourseAssistantAnswer } from "@repo/shared/responses/courseAssistant.response";
+import {
+  CourseAssistantAnswer,
+  CourseAssistantEvent,
+} from "@repo/shared/responses/courseAssistant.response";
 import { ApiResponseError } from "@unidash/api/errors/apiResponse.error";
 import { apiClient } from "@unidash/lib/apiClient";
 import { HttpStatus } from "@unidash/lib/baseApiClient";
@@ -37,8 +40,33 @@ const apiError = (status: number) =>
   new ApiResponseError("message", "error", status as HttpStatus, "/course-assistant");
 
 function mockAnswer(answer: Partial<CourseAssistantAnswer> = {}) {
-  return vi.spyOn(apiClient, "post").mockResolvedValue({ ...ANSWER, ...answer });
+  return vi
+    .spyOn(apiClient, "postStream")
+    .mockImplementation(async (_, __, { onEvent }) =>
+      onEvent({ type: "answer", answer: { ...ANSWER, ...answer } })
+    );
 }
+
+/** Uma resposta controlada pelo teste: envia eventos e encerra quando ele manda. */
+function mockStream() {
+  const { promise, resolve, reject } = Promise.withResolvers<void>();
+  let onEvent: (event: CourseAssistantEvent) => void = () => {};
+  vi.spyOn(apiClient, "postStream").mockImplementation((_, __, options) => {
+    onEvent = options.onEvent;
+    return promise;
+  });
+
+  return {
+    send: (event: CourseAssistantEvent) => act(async () => onEvent(event)),
+    end: () => act(async () => resolve()),
+    fail: (error: Error) => act(async () => reject(error)),
+  };
+}
+
+const FACTS_EVENT: CourseAssistantEvent = {
+  type: "facts",
+  answer: { ...ANSWER, text: null, citedFactIds: [] },
+};
 
 async function ask(question = "O NDE se reúne?") {
   await userEvent.type(field(), question);
@@ -61,7 +89,7 @@ describe("assistant page", () => {
     const answer = within(await screen.findByRole("article", { name: "O NDE se reúne?" }));
     expect(post).toHaveBeenCalledWith("/course-assistant/course-1/questions", {
       question: "O NDE se reúne?",
-    });
+    }, expect.anything());
     expect(answer.getByText(ANSWER.text!)).toBeInTheDocument();
     expect(answer.getByText("NDE e colegiado · INEP 2.1 e 2.12")).toBeInTheDocument();
     expect(answer.getByText("(período: 2024)", { selector: "section span" })).toBeInTheDocument();
@@ -153,12 +181,7 @@ describe("assistant page", () => {
   });
 
   it("ASST-15 shows the loading state and blocks sending until the answer arrives", async () => {
-    let finish: (answer: CourseAssistantAnswer) => void = () => {};
-    vi.spyOn(apiClient, "post").mockReturnValue(
-      new Promise((resolve) => {
-        finish = resolve;
-      })
-    );
+    const stream = mockStream();
     render(<AssistantPage />);
 
     await ask();
@@ -167,9 +190,32 @@ describe("assistant page", () => {
     expect(sendButton()).toBeDisabled();
     expect(screen.getByRole("button", { name: "O curso é concorrido?" })).toBeDisabled();
 
-    await act(async () => finish(ANSWER));
+    await stream.send({ type: "answer", answer: ANSWER });
+    await stream.end();
 
     await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    expect(sendButton()).toBeEnabled();
+  });
+
+  it("ASTR-05 shows the facts while the text is not ready", async () => {
+    const stream = mockStream();
+    render(<AssistantPage />);
+    await ask();
+
+    await stream.send(FACTS_EVENT);
+
+    const answer = within(screen.getByRole("article", { name: "O NDE se reúne?" }));
+    expect(answer.getByRole("heading", { name: "Fatos do sistema" })).toBeInTheDocument();
+    expect(answer.getByText("Escrevendo a explicação…")).toBeInTheDocument();
+    expect(answer.getByText(NOTICE)).toBeInTheDocument();
+    expect(sendButton()).toBeDisabled();
+
+    await stream.send({ type: "answer", answer: ANSWER });
+    await stream.end();
+
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(answer.getByText(ANSWER.text!)).toBeInTheDocument();
+    expect(answer.getByRole("heading", { name: "Fatos citados" })).toBeInTheDocument();
     expect(sendButton()).toBeEnabled();
   });
 
@@ -184,14 +230,14 @@ describe("assistant page", () => {
     ).toHaveTextContent(ANSWER.text!);
     expect(post).toHaveBeenCalledWith("/course-assistant/course-1/questions", {
       question: "O curso é concorrido?",
-    });
+    }, expect.anything());
   });
 
   it.each([
     ["ASST-24", 429, "Muitas perguntas. Aguarde um minuto e tente novamente."],
     ["ASST-25", 503, "O assistente está indisponível no momento. Tente novamente em instantes."],
   ])("%s explains the status %s and keeps the question", async (_, status, message) => {
-    vi.spyOn(apiClient, "post").mockRejectedValue(apiError(status));
+    vi.spyOn(apiClient, "postStream").mockRejectedValue(apiError(status));
     render(<AssistantPage />);
 
     await ask("O NDE se reúne?");

@@ -29,6 +29,7 @@ import { SUGGESTED_QUESTIONS } from "./assistantChat.constant";
 interface Exchange {
   question: string;
   answer: CourseAssistantAnswer;
+  isWriting: boolean;
 }
 
 export function AssistantChat() {
@@ -55,6 +56,7 @@ function CourseChat({ courseId }: { courseId?: string }) {
     formState: { errors, isSubmitting },
   } = formMethods;
 
+  const isWriting = exchanges[0]?.isWriting ?? false;
   const isDisabled = !courseId || isSubmitting;
 
   async function ask({ question }: AskCourseAssistantDto) {
@@ -64,10 +66,25 @@ function CourseChat({ courseId }: { courseId?: string }) {
 
     setErrorMessage(null);
 
-    try {
-      const answer = await CourseAssistantCSService.ask(courseId, { question });
+    // A primeira resposta parcial entra no topo; as seguintes a substituem.
+    let shown = 0;
+    const show = (answer: CourseAssistantAnswer, isWriting: boolean) => {
+      const replaced = shown;
+      shown = 1;
+      setExchanges((current) => [
+        { question, answer, isWriting },
+        ...current.slice(replaced),
+      ]);
+    };
 
-      setExchanges((current) => [{ question, answer }, ...current]);
+    try {
+      const answer = await CourseAssistantCSService.ask(
+        courseId,
+        { question },
+        { onProgress: (partial) => show(partial, true) }
+      );
+
+      show(answer, false);
       reset();
     } catch (error) {
       ExceptionHandler.handle({
@@ -153,18 +170,19 @@ function CourseChat({ courseId }: { courseId?: string }) {
         </CardContent>
       </Card>
 
-      {isSubmitting && (
+      {isSubmitting && !isWriting && (
         <p role="status">
           Analisando os dados do curso. A primeira resposta pode demorar mais.
         </p>
       )}
 
       <div aria-live="polite" className="flex flex-col gap-4 md:gap-8">
-        {exchanges.map(({ question, answer }, index) => (
+        {exchanges.map(({ question, answer, isWriting }, index) => (
           <AssistantAnswer
             key={exchanges.length - index}
             question={question}
             answer={answer}
+            isWriting={isWriting}
           />
         ))}
       </div>
