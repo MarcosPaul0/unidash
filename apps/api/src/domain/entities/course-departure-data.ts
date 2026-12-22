@@ -110,6 +110,11 @@ export class CourseDepartureData extends CourseData<CourseDepartureDataProps> {
     this.props.deaths = deaths;
   }
 
+  /** Saídas que contam como evasão: abandonos, desistências e remoções. */
+  get dropoutTotal() {
+    return this.dropouts + this.withdrawals + this.removals;
+  }
+
   static create(
     props: Optional<CourseDepartureDataProps, 'createdAt'>,
     id?: UniqueEntityId,

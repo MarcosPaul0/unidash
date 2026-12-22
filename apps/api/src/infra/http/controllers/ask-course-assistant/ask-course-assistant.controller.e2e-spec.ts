@@ -48,7 +48,10 @@ describe('Ask Course Assistant (E2E)', () => {
 
   const ask = (
     question: unknown,
-    { courseId = fixtures.course.id, user = fixtures.admin as { id: string; role: string } } = {},
+    {
+      courseId = fixtures.course.id,
+      user = fixtures.admin as { id: string; role: string },
+    } = {},
   ) =>
     request(app.getHttpServer())
       .post(`/course-assistant/${courseId}/questions`)
@@ -100,12 +103,15 @@ describe('Ask Course Assistant (E2E)', () => {
     ['a number', 12345, 400],
     ['3 characters', 'abc', 200],
     ['500 characters', 'a'.repeat(500), 200],
-  ])('ASST-02 answers %s with the expected status', async (_, question, status) => {
-    languageModel.reply({ tema: 'docente_individual' });
+  ])(
+    'ASST-02 answers %s with the expected status',
+    async (_, question, status) => {
+      languageModel.reply({ tema: 'docente_individual' });
 
-    expect((await ask(question)).statusCode).toBe(status);
-    expect(languageModel.requests).toHaveLength(status === 200 ? 1 : 0);
-  });
+      expect((await ask(question)).statusCode).toBe(status);
+      expect(languageModel.requests).toHaveLength(status === 200 ? 1 : 0);
+    },
+  );
 
   test('ASST-03 answers 404 for a course that does not exist, without calling the model', async () => {
     const response = await ask('O curso produz?', { courseId: randomUUID() });
@@ -202,7 +208,9 @@ describe('Ask Course Assistant (E2E)', () => {
   });
 
   test('ASST-21 logs only the reason of a failure', async () => {
-    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    const warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => {});
     await fixtures.makeTeacher('Ana Prado', { [YEAR]: 9 });
     languageModel.reply(
       { tema: 'producao_docente' },
@@ -218,5 +226,75 @@ describe('Ask Course Assistant (E2E)', () => {
       'Modelo indisponível: timeout',
     ]);
     warn.mockRestore();
+  });
+
+  test('ASST-06 and ASST-20 answer an unknown topic with the ten topics of the API', async () => {
+    languageModel.reply({ tema: 'nenhum' });
+
+    const { body } = await ask('Os laboratórios são bons?');
+
+    expect(body.status).toBe('unknownTopic');
+    expect(new Set(body.availableTopics)).toEqual(
+      new Set([
+        'Estágio',
+        'Atividades complementares',
+        'Trabalho de conclusão de curso',
+        'Apoio ao discente',
+        'Vagas',
+        'NDE e colegiado',
+        'Coordenação do curso',
+        'Produção docente',
+        'Evasão e formados',
+        'Perfil do ingressante',
+      ]),
+    );
+  });
+
+  test('ASST-20 reads every topic from the database, without mixing courses', async () => {
+    const prisma = app.get(PrismaService);
+    const other = await createCourseAssistantFixtures(prisma);
+    await prisma.courseCompletionWorkData.createMany({
+      data: [
+        {
+          courseId: fixtures.course.id,
+          year: 2024,
+          enrollments: 35,
+          defenses: 16,
+        },
+        {
+          courseId: other.course.id,
+          year: 2024,
+          enrollments: 99,
+          defenses: 99,
+        },
+      ],
+    });
+    const topicsWithoutRecords = [
+      'estagio',
+      'atividades_complementares',
+      'apoio_discente',
+      'vagas',
+      'nde_colegiado',
+      'coordenacao',
+      'producao_docente',
+      'evasao_formados',
+      'perfil_ingressante',
+    ];
+
+    for (const tema of topicsWithoutRecords) {
+      languageModel.reply({ tema });
+      expect((await ask('Pergunta?')).body).toMatchObject({
+        status: 'inconclusive',
+        topic: { id: tema },
+      });
+    }
+
+    languageModel.reply(
+      { tema: 'tcc' },
+      { texto: 'em 2024 houve 16 defesas.', fatos: ['defenses_2024'] },
+    );
+    const { body } = await ask('Quantas defesas?');
+    expect(body.text).toContain('em 2024 houve 16 defesas.');
+    expect(body.facts[0].text).toBe('Em 2024 houve 35 matrículas em TCC');
   });
 });

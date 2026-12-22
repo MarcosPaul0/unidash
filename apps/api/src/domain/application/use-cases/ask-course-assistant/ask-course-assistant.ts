@@ -17,6 +17,7 @@ import { maskPersonalData } from '../../course-assistant/mask-personal-data';
 import { mentionsTeacher } from '../../course-assistant/mentions-teacher';
 import {
   INDIVIDUAL_TEACHER,
+  NO_TOPIC,
   QuestionClassifier,
 } from '../../course-assistant/question-classifier';
 import { extractAskedYears } from '../../course-assistant/years';
@@ -33,6 +34,9 @@ export const ASSISTANT_NOTICE =
 
 const INDIVIDUAL_MESSAGE =
   'O assistente só trata de dados agregados do curso, não de docentes individualmente.';
+
+const INCONCLUSIVE_MESSAGE =
+  'Não é possível chegar a uma conclusão com os dados do sistema.';
 
 const TIME_LIMIT_IN_MS = 60_000;
 
@@ -74,7 +78,10 @@ export class AskCourseAssistantUseCase {
     const teacherNames = teacherCourses.map(({ teacher }) => teacher.name);
 
     if (mentionsTeacher(question, teacherNames)) {
-      return right({ answer: individualAnswer(), writingFailure: null });
+      return right({
+        answer: emptyAnswer('individual', INDIVIDUAL_MESSAGE),
+        writingFailure: null,
+      });
     }
 
     const maskedQuestion = maskPersonalData(question);
@@ -93,10 +100,25 @@ export class AskCourseAssistantUseCase {
       }
 
       if (topicId === INDIVIDUAL_TEACHER) {
-        return right({ answer: individualAnswer(), writingFailure: null });
+        return right({
+          answer: emptyAnswer('individual', INDIVIDUAL_MESSAGE),
+          writingFailure: null,
+        });
       }
 
-      const topic = this.catalog.findById(topicId)!;
+      const topic =
+        topicId === NO_TOPIC ? null : this.catalog.findById(topicId);
+
+      if (!topic) {
+        return right({
+          answer: {
+            ...emptyAnswer('unknownTopic', INCONCLUSIVE_MESSAGE),
+            availableTopics: this.catalog.topics.map(({ label }) => label),
+          },
+          writingFailure: null,
+        });
+      }
+
       const currentYear = new Date().getFullYear();
 
       const evidence = await topic.collect({
@@ -104,6 +126,17 @@ export class AskCourseAssistantUseCase {
         askedYears: extractAskedYears(question, currentYear),
         currentYear,
       });
+
+      if (evidence.facts.length === 0) {
+        return right({
+          answer: {
+            ...topicAnswer(topic, evidence, null),
+            status: 'inconclusive',
+            text: INCONCLUSIVE_MESSAGE,
+          },
+          writingFailure: null,
+        });
+      }
 
       const written = await this.writer
         .write(maskedQuestion, topic, evidence, deadline.signal)
@@ -159,11 +192,14 @@ function topicAnswer(
   };
 }
 
-function individualAnswer(): CourseAssistantAnswer {
+function emptyAnswer(
+  status: CourseAssistantAnswer['status'],
+  text: string,
+): CourseAssistantAnswer {
   return {
-    status: 'individual',
+    status,
     topic: null,
-    text: INDIVIDUAL_MESSAGE,
+    text,
     facts: [],
     citedFactIds: [],
     requirements: [],
