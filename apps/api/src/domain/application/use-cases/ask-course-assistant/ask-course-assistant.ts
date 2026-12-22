@@ -48,6 +48,8 @@ export type AssistantProgress = Exclude<
 interface AskCourseAssistantUseCaseRequest {
   courseId: string;
   question: string;
+  /** Abortado quando quem perguntou desiste. */
+  signal?: AbortSignal;
   onProgress?: (progress: AssistantProgress) => void;
 }
 
@@ -73,6 +75,7 @@ export class AskCourseAssistantUseCase {
   async execute({
     courseId,
     question,
+    signal,
     onProgress,
   }: AskCourseAssistantUseCaseRequest): Promise<AskCourseAssistantUseCaseResponse> {
     const course = await this.coursesRepository.findById(courseId);
@@ -96,6 +99,9 @@ export class AskCourseAssistantUseCase {
 
     // Um só prazo para as duas chamadas ao modelo.
     const deadline = new AbortController();
+    const modelSignal = signal
+      ? AbortSignal.any([deadline.signal, signal])
+      : deadline.signal;
     const timer = setTimeout(
       () => deadline.abort(),
       this.settings.timeLimitInMs,
@@ -103,7 +109,7 @@ export class AskCourseAssistantUseCase {
 
     try {
       const topicId = await this.classifier
-        .classify(maskedQuestion, deadline.signal)
+        .classify(maskedQuestion, modelSignal)
         .catch(asLanguageModelError);
 
       if (topicId instanceof LanguageModelError) {
@@ -160,7 +166,7 @@ export class AskCourseAssistantUseCase {
           maskedQuestion,
           topic,
           evidence,
-          deadline.signal,
+          modelSignal,
           onProgress &&
             ((partial) => {
               // Sempre do começo até aqui: um trecho reprovado segura o resto.

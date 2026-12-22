@@ -34,6 +34,8 @@ const ANSWER: CourseAssistantAnswer = {
   notice: NOTICE,
 };
 
+const WITH_SIGNAL = expect.objectContaining({ signal: expect.any(AbortSignal) });
+
 const field = () => screen.getByRole("textbox", { name: "Sua pergunta" });
 const sendButton = () => screen.getByRole("button", { name: "Perguntar" });
 const apiError = (status: number) =>
@@ -51,12 +53,16 @@ function mockAnswer(answer: Partial<CourseAssistantAnswer> = {}) {
 function mockStream() {
   const { promise, resolve, reject } = Promise.withResolvers<void>();
   let onEvent: (event: CourseAssistantEvent) => void = () => {};
+  let signal: AbortSignal | undefined;
   vi.spyOn(apiClient, "postStream").mockImplementation((_, __, options) => {
     onEvent = options.onEvent;
+    signal = options.signal;
+    signal?.addEventListener("abort", () => reject(signal!.reason));
     return promise;
   });
 
   return {
+    isCancelled: () => signal?.aborted,
     send: (event: CourseAssistantEvent) => act(async () => onEvent(event)),
     end: () => act(async () => resolve()),
     fail: (error: Error) => act(async () => reject(error)),
@@ -89,7 +95,7 @@ describe("assistant page", () => {
     const answer = within(await screen.findByRole("article", { name: "O NDE se reúne?" }));
     expect(post).toHaveBeenCalledWith("/course-assistant/course-1/questions", {
       question: "O NDE se reúne?",
-    }, expect.anything());
+    }, WITH_SIGNAL);
     expect(answer.getByText(ANSWER.text!)).toBeInTheDocument();
     expect(answer.getByText("NDE e colegiado · INEP 2.1 e 2.12")).toBeInTheDocument();
     expect(answer.getByText("(período: 2024)", { selector: "section span" })).toBeInTheDocument();
@@ -263,6 +269,48 @@ describe("assistant page", () => {
     expect(sendButton()).toBeEnabled();
   });
 
+  it("ASTR-14 cancels the question and drops what arrived when the course changes", async () => {
+    const stream = mockStream();
+    render(<AssistantPage />);
+    await ask();
+    await stream.send(FACTS_EVENT);
+
+    await act(async () => useCourseStore.getState().setActiveCourse(makeCourse({ id: "course-2" })));
+
+    expect(stream.isCancelled()).toBe(true);
+    await stream.send({ type: "text", text: "Texto do curso anterior" });
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(sendButton()).toBeEnabled();
+  });
+
+  it("ASTR-14 cancels the question when the user leaves the page", async () => {
+    const stream = mockStream();
+    const { unmount } = render(<AssistantPage />);
+    await ask();
+    expect(stream.isCancelled()).toBe(false);
+
+    unmount();
+
+    expect(stream.isCancelled()).toBe(true);
+  });
+
+  it("ASTR-16 announces the answer to screen readers once, when it is ready", async () => {
+    const stream = mockStream();
+    const { container } = render(<AssistantPage />);
+    const announced = () =>
+      [...container.querySelectorAll("[aria-live]")].map((region) => region.textContent);
+    await ask();
+
+    await stream.send(FACTS_EVENT);
+    await stream.send({ type: "text", text: "Com base nos dados" });
+    expect(announced()).toEqual([""]);
+
+    await stream.send({ type: "answer", answer: ANSWER });
+    await stream.end();
+    expect(announced()).toEqual([`Resposta pronta. ${ANSWER.text}`]);
+  });
+
   it("ASST-17 sends a suggested question on click and shows its answer", async () => {
     const post = mockAnswer();
     render(<AssistantPage />);
@@ -274,7 +322,7 @@ describe("assistant page", () => {
     ).toHaveTextContent(ANSWER.text!);
     expect(post).toHaveBeenCalledWith("/course-assistant/course-1/questions", {
       question: "O curso é concorrido?",
-    }, expect.anything());
+    }, WITH_SIGNAL);
   });
 
   it.each([

@@ -489,6 +489,29 @@ describe('Ask Course Assistant', () => {
     });
   });
 
+  it('ASTR-12 does not start writing for a user who left while the facts were read', async () => {
+    assistant.addTeacher({ 2024: 10 });
+    const user = new AbortController();
+    assistant.languageModel.reply(
+      () => {
+        user.abort();
+        return { tema: 'producao_docente' };
+      },
+      ({ signal }: LanguageModelRequest) => {
+        expect(signal.aborted).toBe(true);
+        throw new LanguageModelError('timeout');
+      },
+    );
+
+    await assistant.sut.execute({
+      courseId: assistant.courseId,
+      question: 'O curso produz?',
+      signal: user.signal,
+    });
+
+    expect(assistant.languageModel.requests).toHaveLength(2);
+  });
+
   it('ASTR-01 gives up exactly at the configured limit', async () => {
     vi.useFakeTimers();
     assistant = makeCourseAssistant({ timeLimitInMs: 5_000 });

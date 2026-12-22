@@ -7,6 +7,7 @@ import request from 'supertest';
 import {
   LanguageModel,
   LanguageModelError,
+  LanguageModelRequest,
 } from '@/domain/application/language-model/language-model';
 import { AppModule } from '@/infra/app.module';
 import { DatabaseModule } from '@/infra/database/database.module';
@@ -123,6 +124,56 @@ describe('Ask Course Assistant (E2E)', () => {
     });
     expect((await reader.read()).done).toBe(true);
   });
+
+  test.each([
+    ['while the topic is identified', 1],
+    ['while the text is written', 2],
+  ])(
+    'ASTR-12 stops the model when the user leaves %s',
+    async (_, runningCall) => {
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => {});
+      await fixtures.makeTeacher('Ana Prado', { [YEAR]: 9 });
+      const untilAborted = ({ signal }: LanguageModelRequest) =>
+        new Promise((_, reject) =>
+          signal.addEventListener('abort', () =>
+            reject(new LanguageModelError('timeout')),
+          ),
+        );
+      languageModel.reply(
+        ...(runningCall === 2 ? [{ tema: 'producao_docente' }] : []),
+        untilAborted,
+      );
+      await app.listen(0);
+      const user = new AbortController();
+      const pending = fetch(
+        `${await app.getUrl()}/course-assistant/${fixtures.course.id}/questions`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${tokenOf(fixtures.admin)}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ question: 'O curso produz?' }),
+          signal: user.signal,
+        },
+      ).catch(() => {});
+      await vi.waitFor(() =>
+        expect(languageModel.requests).toHaveLength(runningCall),
+      );
+      expect(languageModel.requests.at(-1)!.signal.aborted).toBe(false);
+
+      user.abort();
+
+      await vi.waitFor(() =>
+        expect(languageModel.requests.at(-1)!.signal.aborted).toBe(true),
+      );
+      await pending;
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    },
+  );
 
   test('ASTR-09 answers 503 in JSON when the model fails before the topic', async () => {
     languageModel.reply(new LanguageModelError('timeout'));

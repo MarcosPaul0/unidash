@@ -21,9 +21,9 @@ import { Form } from "@unidash/components/Form";
 import { FormTextarea } from "@unidash/components/FormTextarea";
 import { CourseAssistantCSService } from "@unidash/services/courseAssistant/courseAssistant.cs.service";
 import { useCourseStore } from "@unidash/store/course.store";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { AssistantAnswer } from "../AssistantAnswer";
+import { AssistantAnswer, NO_TEXT_MESSAGE } from "../AssistantAnswer";
 import { SUGGESTED_QUESTIONS } from "./assistantChat.constant";
 
 interface Exchange {
@@ -42,6 +42,11 @@ export function AssistantChat() {
 function CourseChat({ courseId }: { courseId?: string }) {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const pendingRequest = useRef<AbortController>(null);
+
+  // Trocar de curso ou sair da página cancela a pergunta em andamento.
+  useEffect(() => () => pendingRequest.current?.abort(), []);
 
   const formMethods = useForm<AskCourseAssistantDto>({
     resolver: zodResolver(askCourseAssistantDtoSchema),
@@ -65,6 +70,9 @@ function CourseChat({ courseId }: { courseId?: string }) {
     }
 
     setErrorMessage(null);
+    setAnnouncement("");
+
+    const { signal } = (pendingRequest.current = new AbortController());
 
     // A primeira resposta parcial entra no topo; as seguintes a substituem.
     let shown = 0;
@@ -81,12 +89,17 @@ function CourseChat({ courseId }: { courseId?: string }) {
       const answer = await CourseAssistantCSService.ask(
         courseId,
         { question },
-        { onProgress: (partial) => show(partial, true) }
+        { signal, onProgress: (partial) => show(partial, true) }
       );
 
       show(answer, false);
+      setAnnouncement(`Resposta pronta. ${answer.text ?? NO_TEXT_MESSAGE}`);
       reset();
     } catch (error) {
+      if (signal.aborted) {
+        return;
+      }
+
       ExceptionHandler.handle({
         error,
         errorMap: COURSE_ASSISTANT_ERROR_MESSAGES,
@@ -176,7 +189,12 @@ function CourseChat({ courseId }: { courseId?: string }) {
         </p>
       )}
 
-      <div aria-live="polite" className="flex flex-col gap-4 md:gap-8">
+      {/* Leitores de tela ouvem a resposta uma vez, pronta, e não a cada palavra. */}
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+
+      <div className="flex flex-col gap-4 md:gap-8">
         {exchanges.map(({ question, answer, isWriting }, index) => (
           <AssistantAnswer
             key={exchanges.length - index}

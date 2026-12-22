@@ -36,6 +36,10 @@ export class AskCourseAssistantController {
     { question }: AskCourseAssistantDto,
     @Res() response: Response,
   ) {
+    // Quem saiu da página não espera mais: o modelo para de trabalhar.
+    const client = new AbortController();
+    response.on('close', () => client.abort());
+
     // O 200 só sai no primeiro evento: antes dele, um erro ainda tem o próprio status.
     const send = (event: CourseAssistantEvent) => {
       if (!response.headersSent) {
@@ -51,8 +55,13 @@ export class AskCourseAssistantController {
     const result = await this.askCourseAssistant.execute({
       courseId,
       question,
+      signal: client.signal,
       onProgress: send,
     });
+
+    if (client.signal.aborted) {
+      return;
+    }
 
     if (result.isLeft()) {
       const error = result.value;
