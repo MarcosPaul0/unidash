@@ -112,6 +112,7 @@ ollama pull gemma4:e2b-it-qat
 | `LLM_PROVIDER` | `ollama` | Provedor do modelo. Por enquanto, só `ollama` |
 | `LLM_BASE_URL` | `http://host.docker.internal:11434` | Endereço do Ollama visto pela API. Com a API fora do Docker, use `http://localhost:11434` |
 | `LLM_MODEL` | `gemma4:e2b-it-qat` | Modelo usado |
+| `LLM_TIMEOUT_SECONDS` | `120` | Limite, em segundos, para responder uma pergunta inteira. De 5 a 600 |
 
 ### 🐳 API no Docker
 

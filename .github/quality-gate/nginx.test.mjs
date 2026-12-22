@@ -74,6 +74,25 @@ test("FIX-17 forwards HTTPS straight to unidash-api:3333", () => {
   assert.deepEqual({ proto, host, uri }, { proto: "https", host: DOMAIN, uri: "/states?page=1" });
 });
 
+test("ASTR-04 waits for the assistant longer than the other routes and does not hold its answer", () => {
+  const config = docker("exec", `${id}-proxy`, "nginx", "-T");
+  const location = (path) => config.split(`location ${path} {`).at(-1).split("}")[0];
+
+  assert.match(location("/course-assistant/"), /proxy_read_timeout 620s;[^]*proxy_buffering off;/);
+  assert.match(location("/"), /proxy_read_timeout 75s;/);
+  assert.doesNotMatch(location("/"), /proxy_buffering/);
+});
+
+test("ASTR-04 forwards the assistant route with the same headers", () => {
+  const url = `https://${DOMAIN}/course-assistant/1/questions`;
+  const [forwardedFor, proto, host, uri] = curl("-H", "X-Forwarded-For: 203.0.113.9", url).split("|");
+
+  assert.deepEqual(
+    { forwardedFor, proto, host, uri },
+    { forwardedFor: clientIp, proto: "https", host: DOMAIN, uri: "/course-assistant/1/questions" }
+  );
+});
+
 test("FIX-18 keeps port 3333 inside the Docker network and trusts one proxy", () => {
   const config = JSON.parse(
     execFileSync("docker", ["compose", "-f", join(API, "docker-compose.prod.yml"), "config", "--format", "json"], {

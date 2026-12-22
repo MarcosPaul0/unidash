@@ -37,7 +37,7 @@ import { InMemoryTeacherCoursesRepository } from 'test/repositories/in-memory-te
 import { InMemoryTeacherTechnicalScientificProductionsDataRepository } from 'test/repositories/in-memory-teacher-technical-scientific-productions-data-repository';
 
 /** O assistente completo sobre repositórios em memória e um modelo falso. */
-export function makeCourseAssistant() {
+export function makeCourseAssistant({ timeLimitInMs = 60_000 } = {}) {
   const courseId = 'course-1';
   const languageModel = new FakeLanguageModel();
   const coursesRepository = new InMemoryCoursesRepository();
@@ -102,6 +102,7 @@ export function makeCourseAssistant() {
     catalog,
     new QuestionClassifier(languageModel, catalog),
     new AnswerWriter(languageModel),
+    { timeLimitInMs },
   );
 
   /** Docente do curso com o total de produções de cada ano informado. */

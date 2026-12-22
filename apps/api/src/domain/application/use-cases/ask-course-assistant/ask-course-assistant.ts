@@ -8,6 +8,7 @@ import {
   AnswerWriter,
   WrittenAnswer,
 } from '../../course-assistant/answer-writer';
+import { AssistantSettings } from '../../course-assistant/assistant-settings';
 import type {
   AssistantTopic,
   TopicEvidence,
@@ -38,8 +39,6 @@ const INDIVIDUAL_MESSAGE =
 const INCONCLUSIVE_MESSAGE =
   'Não é possível chegar a uma conclusão com os dados do sistema.';
 
-const TIME_LIMIT_IN_MS = 60_000;
-
 interface AskCourseAssistantUseCaseRequest {
   courseId: string;
   question: string;
@@ -61,6 +60,7 @@ export class AskCourseAssistantUseCase {
     private catalog: AssistantTopicCatalog,
     private classifier: QuestionClassifier,
     private writer: AnswerWriter,
+    private settings: AssistantSettings,
   ) {}
 
   async execute({
@@ -88,7 +88,10 @@ export class AskCourseAssistantUseCase {
 
     // Um só prazo para as duas chamadas ao modelo.
     const deadline = new AbortController();
-    const timer = setTimeout(() => deadline.abort(), TIME_LIMIT_IN_MS);
+    const timer = setTimeout(
+      () => deadline.abort(),
+      this.settings.timeLimitInMs,
+    );
 
     try {
       const topicId = await this.classifier

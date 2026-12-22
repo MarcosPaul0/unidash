@@ -36,4 +36,29 @@ describe('Env', () => {
       LLM_MODEL: 'gemma4:e2b-it-qat',
     });
   });
+
+  it('ASTR-02 waits 120 seconds when no limit is configured', () => {
+    expect(envSchema.parse(REQUIRED).LLM_TIMEOUT_SECONDS).toBe(120);
+  });
+
+  it.each(['5', '600'])('ASTR-01 accepts a limit of %s seconds', (limit) => {
+    expect(
+      envSchema.parse({ ...REQUIRED, LLM_TIMEOUT_SECONDS: limit })
+        .LLM_TIMEOUT_SECONDS,
+    ).toBe(Number(limit));
+  });
+
+  it.each(['4', '601', '30.5', 'dois', '', '-10'])(
+    'ASTR-03 refuses "%s" as the limit and names the variable',
+    (limit) => {
+      const result = envSchema.safeParse({
+        ...REQUIRED,
+        LLM_TIMEOUT_SECONDS: limit,
+      });
+
+      expect(result.error?.issues.map((issue) => issue.path)).toEqual([
+        ['LLM_TIMEOUT_SECONDS'],
+      ]);
+    },
+  );
 });

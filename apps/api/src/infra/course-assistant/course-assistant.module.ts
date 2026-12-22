@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AnswerWriter } from '@/domain/application/course-assistant/answer-writer';
+import { AssistantSettings } from '@/domain/application/course-assistant/assistant-settings';
 import type { AssistantTopic } from '@/domain/application/course-assistant/assistant-topic';
 import { AssistantTopicCatalog } from '@/domain/application/course-assistant/assistant-topic-catalog';
 import { QuestionClassifier } from '@/domain/application/course-assistant/question-classifier';
@@ -15,6 +16,8 @@ import { IncomingStudentsTopic } from '@/domain/application/course-assistant/top
 import { TeacherProductionsTopic } from '@/domain/application/course-assistant/topics/teacher-productions.topic';
 import { AskCourseAssistantUseCase } from '@/domain/application/use-cases/ask-course-assistant/ask-course-assistant';
 import { DatabaseModule } from '../database/database.module';
+import { EnvModule } from '../env/env.module';
+import { EnvService } from '../env/env.service';
 import { LanguageModelModule } from '../language-model/language-model.module';
 
 const TOPICS = [
@@ -31,7 +34,7 @@ const TOPICS = [
 ];
 
 @Module({
-  imports: [DatabaseModule, LanguageModelModule],
+  imports: [DatabaseModule, EnvModule, LanguageModelModule],
   providers: [
     ...TOPICS,
     {
@@ -39,6 +42,13 @@ const TOPICS = [
       inject: TOPICS,
       useFactory: (...topics: AssistantTopic[]) =>
         new AssistantTopicCatalog(topics),
+    },
+    {
+      provide: AssistantSettings,
+      inject: [EnvService],
+      useFactory: (envService: EnvService): AssistantSettings => ({
+        timeLimitInMs: envService.get('LLM_TIMEOUT_SECONDS') * 1000,
+      }),
     },
     QuestionClassifier,
     AnswerWriter,

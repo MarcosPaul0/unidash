@@ -345,6 +345,24 @@ describe('Ask Course Assistant', () => {
 
     expect((await pending).value).toMatchObject({ reason: 'timeout' });
   });
+
+  it('ASTR-01 gives up exactly at the configured limit', async () => {
+    vi.useFakeTimers();
+    assistant = makeCourseAssistant({ timeLimitInMs: 5_000 });
+    assistant.languageModel.reply(hangUntilAborted);
+    const pending = assistant.sut.execute({
+      courseId: assistant.courseId,
+      question: 'O curso produz?',
+    });
+    let settled = false;
+    void pending.then(() => (settled = true));
+
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect((await pending).value).toMatchObject({ reason: 'timeout' });
+  });
 });
 
 const hangUntilAborted = ({ signal }: LanguageModelRequest) =>

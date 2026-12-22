@@ -1,3 +1,6 @@
+import http, { type IncomingMessage } from 'node:http';
+import https from 'node:https';
+import { text } from 'node:stream/consumers';
 import { Injectable } from '@nestjs/common';
 import {
   LanguageModel,
@@ -41,23 +44,14 @@ export class OllamaLanguageModel implements LanguageModel {
 
   private async chat(body: object, signal: AbortSignal): Promise<string> {
     try {
-      const response = await fetch(
-        new URL('/api/chat', this.envService.get('LLM_BASE_URL')),
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-          signal,
-        },
-      );
+      const response = await this.post(body, signal);
+      const content = await text(response);
 
-      if (!response.ok) {
+      if (response.statusCode !== 200) {
         throw new LanguageModelError('unavailable');
       }
 
-      const { message } = await response.json();
-
-      return String(message?.content);
+      return String(JSON.parse(content).message?.content);
     } catch (error) {
       if (error instanceof LanguageModelError) {
         throw error;
@@ -65,5 +59,25 @@ export class OllamaLanguageModel implements LanguageModel {
 
       throw new LanguageModelError(signal.aborted ? 'timeout' : 'unavailable');
     }
+  }
+
+  /** node:http porque o fetch do Node desiste sozinho depois de 300 s. */
+  private post(body: object, signal: AbortSignal): Promise<IncomingMessage> {
+    const url = new URL('/api/chat', this.envService.get('LLM_BASE_URL'));
+    const { request } = url.protocol === 'https:' ? https : http;
+
+    return new Promise((resolve, reject) => {
+      request(
+        url,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal,
+        },
+        resolve,
+      )
+        .on('error', reject)
+        .end(JSON.stringify(body));
+    });
   }
 }
