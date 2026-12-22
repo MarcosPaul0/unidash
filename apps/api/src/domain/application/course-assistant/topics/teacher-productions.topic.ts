@@ -112,7 +112,8 @@ export class TeacherProductionsTopic extends AssistantTopic {
       {
         id: 'corte',
         kind: 'cut',
-        value: teachersWithAtLeast(cut),
+        // Sem metade dos docentes em nenhum corte, o fato não apoia a exigência.
+        value: reached ? teachersWithAtLeast(cut) : 0,
         period: window,
         text: `${teachersWithAtLeast(cut)} dos ${activeTeachers} docentes ativos têm ${cut} ou mais produções na janela de ${window}`,
       },

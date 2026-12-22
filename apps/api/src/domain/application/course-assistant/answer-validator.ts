@@ -4,11 +4,11 @@ import type { WrittenAnswer } from './answer-writer';
 // O modelo é instruído a copiar algarismos: quantidade por extenso não é conferível.
 const SPELLED_QUANTITY = new RegExp(
   `(?<!\\p{L})(?:${[
-    'dois|duas|três|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze',
+    'zero|dois|duas|três|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze',
     'quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte',
-    '(?:tri|quar|cinqu|sess|set|oit|nov)enta|cem|cento',
+    'trinta|(?:quar|cinqu|sess|set|oit|nov)enta|cem|cento',
     '(?:duz|trez)ent[oa]s|(?:quatroc|quinh|seisc|setec|oitoc|novec)ent[oa]s',
-    'mil|milhar(?:es)?|milh(?:ão|ões)|dezenas?|centenas?|dúzias?',
+    'mil|milhar(?:es)?|[mb]ilh(?:ão|ões)|dezenas?|centenas?|dúzias?',
     'dobro|duplo|dupla|triplo|quádruplo|metades?|terços?|quartos?|quintos?|décimos?',
   ].join('|')})(?!\\p{L})`,
   'iu',
@@ -43,17 +43,21 @@ export function isAnswerSupported(
   );
 }
 
+/** Apaga o código só onde ele é referência: "1.7 estágios" é quantidade. */
 function withoutIndicators(text: string, indicator: string | null) {
-  return (indicator?.split(/[^\d.]+/) ?? [])
-    .filter(Boolean)
-    .reduce(
-      (result, code) =>
-        result.replace(
-          new RegExp(`(?<![\\d.,])${code.replace('.', '\\.')}(?![\\d]|[.,]\\d)`, 'g'),
-          '',
+  const codes = (indicator?.match(/\d+\.\d+/g) ?? [])
+    .map((code) => `${code.replace('.', '\\.')}(?!\\d|[.,]\\d)`)
+    .join('|');
+
+  return codes
+    ? text.replace(
+        new RegExp(
+          `((?:indicador(?:es)?|critérios?)\\s+)(?:${codes})(?:\\s*(?:,|e)\\s*(?:${codes}))*`,
+          'giu',
         ),
-      text,
-    );
+        '$1',
+      )
+    : text;
 }
 
 /** Números como texto, com vírgula decimal e sem ponto de milhar. */

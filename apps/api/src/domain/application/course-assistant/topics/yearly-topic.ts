@@ -50,10 +50,14 @@ export abstract class YearlyTopic<
       sources: recordsOf(sources, (record) => years.includes(record.year)),
     });
 
-    return this.buildEvidence(
-      [...facts, ...(extraFacts ?? [])],
-      missing.map((year) => `Não há registros de ${year}.`),
-    );
+    const allFacts = [...facts, ...(extraFacts ?? [])];
+    const limitations = missing.map((year) => `Não há registros de ${year}.`);
+
+    if (allFacts.length === 0 && limitations.length === 0) {
+      limitations.push(`Não há registros do tema "${this.label}".`);
+    }
+
+    return this.buildEvidence(allFacts, limitations);
   }
 }
 

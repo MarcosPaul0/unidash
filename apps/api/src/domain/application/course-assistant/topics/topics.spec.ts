@@ -462,6 +462,32 @@ describe('Assistant topics', () => {
     }
   });
 
+  it('ASST-18 finds no evidence when less than half of the teachers have productions', async () => {
+    assistant.addTeacher({ 2024: 9, 2025: 0, 2026: 0 });
+    assistant.addTeacher({});
+    assistant.addTeacher({});
+    assistant.addTeacher({});
+
+    const { requirements, texts } = await collect('producao_docente');
+
+    expect(texts).toContain(
+      'A produção registrada alcança o conceito 1 no indicador 2.16',
+    );
+    expect(requirements).toEqual([
+      expect.objectContaining({ status: 'noEvidence', factIds: ['corte'] }),
+    ]);
+  });
+
+  it.each([
+    ['evasao_formados', 'Evasão e formados'],
+    ['perfil_ingressante', 'Perfil do ingressante'],
+    ['tcc', 'Trabalho de conclusão de curso'],
+  ])('ASST-05 says that %s has no records at all', async (topicId, label) => {
+    const { limitations } = await collect(topicId);
+
+    expect(limitations).toContain(`Não há registros do tema "${label}".`);
+  });
+
   it('ASST-19 names the missing years and gives the concept as a minimum', async () => {
     assistant.addTeacher({ 2024: 7 });
     const partial = await collect('producao_docente');
@@ -529,6 +555,23 @@ describe('Assistant topics', () => {
     expect(answer.limitations).toContain(
       'Não há registros de produção de 2024 a 2026.',
     );
+  });
+
+  it.each([
+    ['a média foi de 1.7 estágios por orientador.', false],
+    ['pelo indicador 1.7, houve 1 estágio em 2024.', true],
+  ])('ASST-09 tells the indicator code from a quantity in "%s"', async (texto, isKept) => {
+    assistant.repositories.internships.courseInternshipData.push(
+      makeCourseInternshipData({ courseId, year: 2024 }),
+    );
+    assistant.languageModel.reply(
+      { tema: 'estagio' },
+      { texto, fatos: ['internships_2024'] },
+    );
+
+    const { text } = await assistant.ask('Quantos estágios?');
+
+    expect(text !== null).toBe(isKept);
   });
 
   it('ASST-05 does not take a registered zero for missing data', async () => {
