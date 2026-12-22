@@ -443,7 +443,7 @@ model CourseInternshipData {
   year                 Int            @db.SmallInt
   semester             Semester       @default(first)
   studentMatriculation String         @unique @db.VarChar(10)
-  enterpriseCnpj       String         @db.VarChar(14)
+  enterpriseCnpj       String?        @db.VarChar(14)
   role                 String         @db.VarChar(60)
   conclusionTimeInDays Int            @default(0) @db.SmallInt
   employmentType       EmploymentType @default(internship)

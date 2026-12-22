@@ -1,19 +1,17 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma.service';
-import { Pagination } from '@/core/pagination/pagination';
-import { FindForIndicatorsFilter } from '@/domain/application/repositories/course-coordination-data-repository';
+import { Injectable } from "@nestjs/common";
+import { PrismaService } from "../prisma.service";
+import { Pagination } from "@/core/pagination/pagination";
+import { FindForIndicatorsFilter } from "@/domain/application/repositories/course-coordination-data-repository";
 import {
   CourseInternshipDataRepository,
   FindAllCourseInternshipData,
   FindAllCourseInternshipDataFilter,
-} from '@/domain/application/repositories/course-internship-data-repository';
-import { CourseInternshipData } from '@/domain/entities/course-internship-data';
-import { PrismaCourseInternshipDataMapper } from '../mappers/prisma-course-internship-data-mapper';
+} from "@/domain/application/repositories/course-internship-data-repository";
+import { CourseInternshipData } from "@/domain/entities/course-internship-data";
+import { PrismaCourseInternshipDataMapper } from "../mappers/prisma-course-internship-data-mapper";
 
 @Injectable()
-export class PrismaCourseInternshipDataRepository
-  implements CourseInternshipDataRepository
-{
+export class PrismaCourseInternshipDataRepository implements CourseInternshipDataRepository {
   constructor(private prisma: PrismaService) {}
 
   async findById(id: string): Promise<CourseInternshipData | null> {
@@ -24,6 +22,7 @@ export class PrismaCourseInternshipDataRepository
         },
         include: {
           city: true,
+          teacher: true,
         },
       });
 
@@ -44,6 +43,7 @@ export class PrismaCourseInternshipDataRepository
         },
         include: {
           city: true,
+          teacher: true,
         },
       });
 
@@ -82,7 +82,7 @@ export class PrismaCourseInternshipDataRepository
           },
         },
         orderBy: {
-          year: 'desc',
+          year: "desc",
         },
         ...paginationParams,
       });
@@ -143,10 +143,10 @@ export class PrismaCourseInternshipDataRepository
         },
         orderBy: [
           {
-            year: 'desc',
+            year: "desc",
           },
           {
-            teacher: { user: { name: 'asc' } },
+            teacher: { user: { name: "asc" } },
           },
         ],
       });
@@ -160,16 +160,10 @@ export class PrismaCourseInternshipDataRepository
     const data =
       PrismaCourseInternshipDataMapper.toPrismaCreate(courseInternshipData);
 
-    const teacher = await this.prisma.teacher.findUnique({
-      where: {
-        userId: courseInternshipData.advisorId,
-      },
-    });
-
     await this.prisma.courseInternshipData.create({
       data: {
         ...data,
-        advisorId: teacher!.id,
+        advisorId: await this.findTeacherId(courseInternshipData.advisorId),
       },
     });
   }
@@ -182,7 +176,10 @@ export class PrismaCourseInternshipDataRepository
       where: {
         id: courseInternshipData.id.toString(),
       },
-      data,
+      data: {
+        ...data,
+        advisorId: await this.findTeacherId(courseInternshipData.advisorId),
+      },
     });
   }
 
@@ -192,5 +189,14 @@ export class PrismaCourseInternshipDataRepository
         id: courseInternshipData.id.toString(),
       },
     });
+  }
+
+  /** No domínio, `advisorId` é o id do usuário; no banco, o do professor. */
+  private async findTeacherId(advisorId: string): Promise<string> {
+    const teacher = await this.prisma.teacher.findUniqueOrThrow({
+      where: { userId: advisorId },
+    });
+
+    return teacher.id;
   }
 }

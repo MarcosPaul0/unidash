@@ -10,8 +10,8 @@ interface Observations {
 
 export interface PercentageBuilderParams {
   observations: Observations;
-  previousValue?: number;
-  currentValue?: number;
+  previousValue?: number | null;
+  currentValue?: number | null;
 }
 
 export interface PercentageBuilderReturn {

@@ -10,6 +10,7 @@ import {
   UsePipes,
 } from "@nestjs/common";
 import { Public } from "@/infra/auth/public";
+import { LimitByEmail } from "@/infra/rate-limit/limit-by-email";
 
 const forgotPasswordBodySchema = z.object({
   email: z.email(),
@@ -19,6 +20,7 @@ type ForgotPasswordBodySchema = z.infer<typeof forgotPasswordBodySchema>;
 
 @Controller("/forgot-password")
 @Public()
+@LimitByEmail()
 export class ForgotPasswordController {
   constructor(private sendPasswordResetEmail: SendPasswordResetEmailUseCase) {}
 

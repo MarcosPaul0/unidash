@@ -17,11 +17,13 @@ import { useAuthStore } from "@unidash/store/auth.store";
 import { apiClient } from "@unidash/lib/apiClient";
 import { useRouter } from "next/navigation";
 import { HTTP_STATUS } from "@unidash/lib/baseApiClient";
+import { TOO_MANY_REQUESTS_MESSAGE } from "@unidash/api/messages/tooManyRequests.message";
 import { AuthCSService } from "@unidash/services/auth/auth.cs.service";
 
 const SIGN_IN_ERROR_MESSAGES = {
   [HTTP_STATUS.unauthorized]: "Email ou senha inválida",
   [HTTP_STATUS.badRequest]: "Ocorreu algum erro ao logar",
+  [HTTP_STATUS.tooManyRequests]: TOO_MANY_REQUESTS_MESSAGE,
 } as const;
 
 export function LoginForm() {

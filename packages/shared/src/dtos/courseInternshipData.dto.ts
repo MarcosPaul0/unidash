@@ -11,7 +11,12 @@ export const courseInternshipDataDtoSchema = z.object({
     .pipe(z.number().int().min(0).max(new Date().getFullYear())),
   semester: z.enum(SEMESTER),
   studentMatriculation: z.string().min(10).max(10),
-  enterpriseCnpj: z.string().min(14).max(14),
+  // Opcional: o campo vazio do formulário vira null.
+  enterpriseCnpj: z
+    .string()
+    .nullable()
+    .transform((cnpj) => cnpj || null)
+    .pipe(z.string().min(14).max(14).nullable()),
   role: z.string().min(1).max(60),
   conclusionTimeInDays: z
     .transform(Number)

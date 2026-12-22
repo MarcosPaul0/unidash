@@ -4,10 +4,11 @@ import { Semester } from "../dtos/courseStudentsData.dto";
 export interface CourseInternshipDataResponse {
   courseInternshipData: {
     id: string;
+    courseId: string;
     year: number;
     semester: Semester;
     studentMatriculation: string;
-    enterpriseCnpj: string;
+    enterpriseCnpj: string | null;
     role: string;
     conclusionTimeInDays: number;
     cityId: string;
@@ -25,7 +26,7 @@ export interface CourseInternshipListDataResponse {
     year: number;
     semester: Semester;
     studentMatriculation: string;
-    enterpriseCnpj: string;
+    enterpriseCnpj: string | null;
     role: string;
     conclusionTimeInDays: number;
     cityId: string;

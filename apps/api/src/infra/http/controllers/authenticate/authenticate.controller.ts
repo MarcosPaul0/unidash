@@ -12,7 +12,8 @@ import { z } from "zod";
 import { AuthenticateUserUseCase } from "@/domain/application/use-cases/authenticate-user/authenticate-user";
 import { WrongCredentialsError } from "@/domain/application/use-cases/errors/wrong-credentials-error";
 import { Public } from "@/infra/auth/public";
-import { Response } from "express";
+import { LimitByEmail } from "@/infra/rate-limit/limit-by-email";
+import type { Response } from "express";
 import { EnvService } from "@/infra/env/env.service";
 
 const authenticateBodySchema = z.object({
@@ -24,6 +25,7 @@ type AuthenticateBodySchema = z.infer<typeof authenticateBodySchema>;
 
 @Controller("/sessions")
 @Public()
+@LimitByEmail()
 export class AuthenticateController {
   constructor(
     private authenticateUser: AuthenticateUserUseCase,

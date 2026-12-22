@@ -1,5 +1,5 @@
 export interface DropoutRateIndicatorProps {
-  currentDropoutRate?: number;
-  previousDropoutRate?: number;
+  currentDropoutRate?: number | null;
+  previousDropoutRate?: number | null;
   currentYear: string | number;
 }

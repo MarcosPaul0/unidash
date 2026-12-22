@@ -22,7 +22,7 @@ interface RegisterCourseInternshipDataUseCaseRequest {
     year: number;
     semester: Semester;
     studentMatriculation: string;
-    enterpriseCnpj: string;
+    enterpriseCnpj?: string | null;
     employmentType: EmploymentType;
     role: string;
     conclusionTimeInDays: number;
@@ -119,7 +119,7 @@ export class RegisterCourseInternshipDataUseCase {
       advisorId,
       cityId,
       conclusionTimeInDays,
-      enterpriseCnpj,
+      enterpriseCnpj: enterpriseCnpj ?? null,
       employmentType,
       role,
       studentMatriculation,

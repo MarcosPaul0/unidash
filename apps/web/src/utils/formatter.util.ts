@@ -33,7 +33,7 @@ export class Formatter {
     return `${result})`;
   }
 
-  static toPercentage(value?: number): string {
+  static toPercentage(value?: number | null): string {
     if (!value) {
       return "--";
     }
