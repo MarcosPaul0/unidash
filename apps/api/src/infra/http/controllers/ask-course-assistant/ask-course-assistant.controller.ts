@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { ResourceNotFoundError } from '@/core/errors/errors/resource-not-found-error';
 import { AskCourseAssistantUseCase } from '@/domain/application/use-cases/ask-course-assistant/ask-course-assistant';
 import { AssistantUnavailableError } from '@/domain/application/use-cases/errors/assistant-unavailable-error';
+import { LimitByUser } from '@/infra/rate-limit/limit-by-user';
 import { ZodValidationPipe } from '../../pipes/zod-validation-pipe';
 
 @Controller('/course-assistant/:courseId/questions')
@@ -27,6 +28,7 @@ export class AskCourseAssistantController {
 
   @Post()
   @HttpCode(200)
+  @LimitByUser()
   async handle(
     @Param('courseId', new ZodValidationPipe(z.uuid())) courseId: string,
     @Body(new ZodValidationPipe(askCourseAssistantDtoSchema))

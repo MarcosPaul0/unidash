@@ -297,4 +297,48 @@ describe('Ask Course Assistant (E2E)', () => {
     expect(body.text).toContain('em 2024 houve 16 defesas.');
     expect(body.facts[0].text).toBe('Em 2024 houve 35 matrículas em TCC');
   });
+
+  test('ASST-14 refuses the 11th question of a user in a minute, and only that user', async () => {
+    const teacher = await fixtures.makeTeacher('Ana Prado');
+    const other = await createCourseAssistantFixtures(app.get(PrismaService));
+    const individual = { tema: 'docente_individual' };
+    languageModel.reply(...Array(11).fill(individual));
+
+    // O limite soma as perguntas de todos os cursos.
+    for (let sent = 0; sent < 10; sent++) {
+      const courseId = sent % 2 ? fixtures.course.id : other.course.id;
+      expect((await ask('O curso produz?', { courseId })).statusCode).toBe(200);
+    }
+
+    const refused = await ask('O curso produz?');
+    expect(refused.statusCode).toBe(429);
+    expect(Number(refused.get('Retry-After'))).toBeGreaterThan(0);
+    expect(Number(refused.get('Retry-After'))).toBeLessThanOrEqual(60);
+    expect(languageModel.requests).toHaveLength(10);
+
+    expect(
+      (await ask('O curso produz?', { user: teacher.user })).statusCode,
+    ).toBe(200);
+  });
+
+  test('ASST-14 accepts the user again after a minute', async () => {
+    vi.useFakeTimers({
+      toFake: ['Date', 'setTimeout', 'clearTimeout'],
+      shouldAdvanceTime: true,
+    });
+    languageModel.reply(...Array(11).fill({ tema: 'docente_individual' }));
+
+    try {
+      for (let sent = 0; sent < 10; sent++) {
+        await ask('O curso produz?');
+      }
+      expect((await ask('O curso produz?')).statusCode).toBe(429);
+
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect((await ask('O curso produz?')).statusCode).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
