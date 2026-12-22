@@ -54,8 +54,12 @@ export class InMemoryTeacherCoursesRepository
 
   async findAllByCourseId(
     courseId: string,
-    { itemsPerPage, page }: Pagination,
+    pagination?: Pagination,
   ): Promise<FindAllByCourseId> {
+    const { itemsPerPage, page } = pagination ?? {
+      itemsPerPage: this.teacherCourses.length || 1,
+      page: 1,
+    };
     const currentPage = (page - 1) * itemsPerPage;
     const totalItemsToTake = page * itemsPerPage;
 

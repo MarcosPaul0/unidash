@@ -1,0 +1,39 @@
+import { envSchema } from './env';
+
+const REQUIRED = {
+  DB_URL: 'postgresql://localhost/unidash',
+  JWT_PRIVATE_KEY: 'private',
+  JWT_PUBLIC_KEY: 'public',
+  JWT_ACCESS_TOKEN_EXPIRATION_SECONDS: '1200',
+  JWT_INCOMING_STUDENT_EXPIRATION_DAYS: '10',
+  JWT_REFRESH_TOKEN_EXPIRATION_DAYS: '7',
+  SMTP_HOST: 'localhost',
+  SMTP_USER: 'user',
+  SMTP_PASS: 'pass',
+  SMTP_FROM: 'from@example.com',
+  SMTP_PORT: '1025',
+  FRONTEND_BASE_URL: 'http://localhost:3000',
+  ACCOUNT_ACTIVATION_URL: 'http://localhost:3000',
+  PASSWORD_RESET_URL: 'http://localhost:3000',
+  INCOMING_STUDENT_URL: 'http://localhost:3000',
+  REFRESH_TOKEN_COOKIE: 'cookie',
+};
+
+describe('Env', () => {
+  it('ASST-22 refuses an unknown provider and names the variable', () => {
+    const result = envSchema.safeParse({ ...REQUIRED, LLM_PROVIDER: 'outro' });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.path)).toEqual([
+      ['LLM_PROVIDER'],
+    ]);
+  });
+
+  it('ASST-16 falls back to the local Ollama when nothing is configured', () => {
+    expect(envSchema.parse(REQUIRED)).toMatchObject({
+      LLM_PROVIDER: 'ollama',
+      LLM_BASE_URL: 'http://localhost:11434',
+      LLM_MODEL: 'gemma4:e2b-it-qat',
+    });
+  });
+});

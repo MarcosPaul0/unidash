@@ -1,0 +1,126 @@
+import { makeCourseAssistant } from 'test/course-assistant/make-course-assistant';
+
+const NOTICE =
+  'Inferência automática com base nos dados do sistema. Não é avaliação oficial do INEP.';
+const PREFIX = 'Com base nos dados do sistema, podemos inferir que';
+
+describe('Ask Course Assistant', () => {
+  let assistant: ReturnType<typeof makeCourseAssistant>;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-22T12:00:00Z'));
+    assistant = makeCourseAssistant();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const fact = (
+    answer: Awaited<ReturnType<typeof assistant.ask>>,
+    id: string,
+  ) => answer.facts.find((item) => item.id === id);
+
+  function modelWrites(texto: string, fatos = ['corte']) {
+    assistant.languageModel.reply({ tema: 'producao_docente' }, { texto, fatos });
+  }
+
+  it('ASST-01 answers with topic, text, facts with period, cited facts and limitations', async () => {
+    assistant.addTeacher({ 2024: 10 });
+    assistant.addTeacher({ 2024: 2 });
+    modelWrites('1 dos 2 docentes ativos tem 9 ou mais produções.');
+
+    const answer = await assistant.ask('Os professores publicam bastante?');
+
+    expect(answer.status).toBe('answered');
+    expect(answer.topic).toEqual({
+      id: 'producao_docente',
+      label: 'Produção docente',
+      indicator: '2.16',
+    });
+    expect(answer.text).toBe(
+      `${PREFIX} 1 dos 2 docentes ativos tem 9 ou mais produções.`,
+    );
+    expect(fact(answer, 'corte')).toEqual({
+      id: 'corte',
+      period: '2024 a 2026',
+      text: '1 dos 2 docentes ativos têm 9 ou mais produções na janela de 2024 a 2026',
+    });
+    expect(fact(answer, 'total_2024')).toEqual({
+      id: 'total_2024',
+      period: '2024',
+      text: 'Em 2024 os docentes ativos registraram 12 produções',
+    });
+    expect(answer.citedFactIds).toEqual(['corte']);
+    expect(answer.limitations).toContain(
+      'Faltam registros de produção em 2025 e 2026: o conceito pode ser maior.',
+    );
+  });
+
+  it.each([
+    ['o curso tem produção.', `${PREFIX} o curso tem produção.`],
+    [`${PREFIX} o curso tem produção.`, `${PREFIX} o curso tem produção.`],
+    [`${PREFIX}, o curso tem produção.`, `${PREFIX} o curso tem produção.`],
+    ['O curso tem produção.', `${PREFIX} o curso tem produção.`],
+    ['NDE e docentes atuam.', `${PREFIX} NDE e docentes atuam.`],
+  ])('ASST-04 writes the opening once when the model says "%s"', async (written, expected) => {
+    assistant.addTeacher({ 2024: 10 });
+    modelWrites(written);
+
+    expect((await assistant.ask('O curso produz?')).text).toBe(expected);
+  });
+
+  it('ASST-07 sends the non-official notice with the answer', async () => {
+    assistant.addTeacher({ 2024: 10 });
+    modelWrites('há produção.');
+
+    expect((await assistant.ask('O curso produz?')).notice).toBe(NOTICE);
+  });
+
+  it.each([
+    { totals: [9, 9, 0, 0], cut: '2 dos 4 docentes ativos têm 9', concept: 5 },
+    { totals: [9, 8, 0, 0], cut: '2 dos 4 docentes ativos têm 7', concept: 4 },
+    { totals: [7, 6, 0, 0], cut: '2 dos 4 docentes ativos têm 4', concept: 3 },
+    { totals: [4, 3, 0, 0], cut: '2 dos 4 docentes ativos têm 1', concept: 2 },
+    { totals: [9, 0, 0, 0], cut: '1 dos 4 docentes ativos têm 1', concept: 1 },
+    { totals: [9, 9, 0, 0, 0], cut: '2 dos 5 docentes ativos têm 1', concept: 1 },
+  ])('ASST-08 computes concept $concept from the totals $totals', async ({ totals, cut, concept }) => {
+    // A soma de três anos completos evita o "pelo menos".
+    totals.forEach((total) => assistant.addTeacher({ 2024: total, 2025: 0, 2026: 0 }));
+    modelWrites('há produção.');
+
+    const answer = await assistant.ask('Qual o conceito no 2.16?');
+
+    expect(fact(answer, 'corte')?.text).toContain(cut);
+    expect(fact(answer, 'conceito')?.text).toBe(
+      `Pelo indicador 2.16, isso corresponde ao conceito ${concept}`,
+    );
+  });
+
+  it('ASST-08 sums the current year and the two before it, and ignores 2023', async () => {
+    assistant.addTeacher({ 2023: 50, 2024: 3, 2025: 3, 2026: 3 });
+    modelWrites('há produção.');
+
+    const answer = await assistant.ask('Qual o conceito no 2.16?');
+
+    expect(fact(answer, 'corte')?.text).toBe(
+      '1 dos 1 docentes ativos têm 9 ou mais produções na janela de 2024 a 2026',
+    );
+    expect(fact(answer, 'total_2023')).toBeUndefined();
+  });
+
+  it('ASST-08 counts active teachers without records and leaves inactive ones out', async () => {
+    assistant.addTeacher({ 2024: 9, 2025: 0, 2026: 0 });
+    assistant.addTeacher();
+    assistant.addTeacher();
+    assistant.addTeacher({ 2024: 30 }, { isActive: false });
+    modelWrites('há produção.');
+
+    const answer = await assistant.ask('Qual o conceito no 2.16?');
+
+    expect(fact(answer, 'corte')?.text).toContain('1 dos 3 docentes ativos');
+    expect(fact(answer, 'conceito')?.text).toContain('conceito 1');
+    expect(fact(answer, 'total_2024')?.text).toContain('9 produções');
+  });
+});

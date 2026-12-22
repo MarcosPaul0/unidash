@@ -25,6 +25,9 @@ export const envSchema = z.object({
   INCOMING_STUDENT_URL: z.string(),
   REFRESH_TOKEN_COOKIE: z.string(),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  LLM_PROVIDER: z.enum(['ollama']).default('ollama'),
+  LLM_BASE_URL: z.url().default('http://localhost:11434'),
+  LLM_MODEL: z.string().min(1).default('gemma4:e2b-it-qat'),
 });
 
 export type Env = z.infer<typeof envSchema>;
