@@ -97,7 +97,7 @@ docker compose up --build
 
 # 💬 Assistente do curso (LLM)
 
-A página **Assistente** responde perguntas sobre o curso com base nos critérios do INEP e nos dados do sistema. O código calcula os fatos; o modelo de linguagem só escolhe o tema e escreve o texto. Nada fica gravado. Sem o modelo, o restante do sistema funciona normalmente e o assistente avisa que está indisponível.
+O botão suspenso **Assistente do curso**, presente em todas as telas da área logada, responde perguntas sobre o curso com base nos critérios do INEP e nos dados do sistema. O código calcula os fatos; o modelo de linguagem só escolhe o tema e escreve o texto. Nada fica gravado. Sem o modelo, o restante do sistema funciona normalmente e o assistente avisa que está indisponível.
 
 1. Instale o [Ollama](https://ollama.com/download) e baixe o modelo:
 

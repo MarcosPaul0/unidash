@@ -7,10 +7,11 @@ import {
 import { ApiResponseError } from "@unidash/api/errors/apiResponse.error";
 import { apiClient } from "@unidash/lib/apiClient";
 import { HttpStatus } from "@unidash/lib/baseApiClient";
+import { useAuthStore } from "@unidash/store/auth.store";
 import { useCourseStore } from "@unidash/store/course.store";
 import { makeCourse, resetStores, signIn } from "@unidash/test/session";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import AssistantPage from "./page";
+import { AssistantWidget } from ".";
 
 const NOTICE =
   "Inferência automática com base nos dados do sistema. Não é avaliação oficial do INEP.";
@@ -74,6 +75,14 @@ const FACTS_EVENT: CourseAssistantEvent = {
   answer: { ...ANSWER, text: null, citedFactIds: [] },
 };
 
+const widgetButton = () => screen.getByRole("button", { name: "Assistente do curso" });
+
+async function openAssistant() {
+  const view = render(<AssistantWidget />);
+  await userEvent.click(widgetButton());
+  return view;
+}
+
 async function ask(question = "O NDE se reúne?") {
   await userEvent.type(field(), question);
   await userEvent.click(sendButton());
@@ -85,10 +94,10 @@ beforeEach(() => {
   signIn("student", { activeCourse: makeCourse({ id: "course-1" }) });
 });
 
-describe("assistant page", () => {
+describe("assistant widget", () => {
   it("ASST-01 sends the question about the active course and shows the answer with its facts", async () => {
     const post = mockAnswer();
-    render(<AssistantPage />);
+    await openAssistant();
 
     await ask();
 
@@ -105,7 +114,7 @@ describe("assistant page", () => {
 
   it("ASST-07 shows the notice beside every kind of answer", async () => {
     mockAnswer({ status: "unknownTopic", topic: null, facts: [], requirements: [], limitations: [] });
-    render(<AssistantPage />);
+    await openAssistant();
 
     await ask();
 
@@ -114,7 +123,7 @@ describe("assistant page", () => {
 
   it("ASST-18 shows the status of each requirement with its facts", async () => {
     mockAnswer();
-    render(<AssistantPage />);
+    await openAssistant();
 
     await ask();
     await screen.findByRole("article");
@@ -134,7 +143,7 @@ describe("assistant page", () => {
     mockAnswer({
       facts: [...ANSWER.facts, { id: "conceito", text: grade, period: "2024 a 2026" }],
     });
-    render(<AssistantPage />);
+    await openAssistant();
 
     await ask();
 
@@ -143,7 +152,7 @@ describe("assistant page", () => {
 
   it("ASST-11 shows every fact when the answer comes without the model text", async () => {
     mockAnswer({ text: null, citedFactIds: [] });
-    render(<AssistantPage />);
+    await openAssistant();
 
     await ask();
 
@@ -166,7 +175,7 @@ describe("assistant page", () => {
       limitations: [],
       availableTopics: ["Estágio", "Vagas"],
     });
-    render(<AssistantPage />);
+    await openAssistant();
 
     await ask("Os laboratórios são bons?");
 
@@ -176,7 +185,7 @@ describe("assistant page", () => {
 
   it("ASST-02 does not send a question shorter than 3 characters", async () => {
     const post = mockAnswer();
-    render(<AssistantPage />);
+    await openAssistant();
 
     await ask("ab");
 
@@ -188,13 +197,13 @@ describe("assistant page", () => {
 
   it("ASST-15 shows the loading state and blocks sending until the answer arrives", async () => {
     const stream = mockStream();
-    render(<AssistantPage />);
+    await openAssistant();
 
     await ask();
 
     expect(await screen.findByRole("status")).toHaveTextContent("Analisando os dados do curso");
     expect(sendButton()).toBeDisabled();
-    expect(screen.getByRole("button", { name: "O curso é concorrido?" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "O curso é concorrido?" })).not.toBeInTheDocument();
 
     await stream.send({ type: "answer", answer: ANSWER });
     await stream.end();
@@ -205,7 +214,7 @@ describe("assistant page", () => {
 
   it("ASTR-05 shows the facts while the text is not ready", async () => {
     const stream = mockStream();
-    render(<AssistantPage />);
+    await openAssistant();
     await ask();
 
     await stream.send(FACTS_EVENT);
@@ -227,7 +236,7 @@ describe("assistant page", () => {
 
   it("ASTR-13 shows the text growing over the facts and keeps sending disabled", async () => {
     const stream = mockStream();
-    render(<AssistantPage />);
+    await openAssistant();
     await ask();
     await stream.send(FACTS_EVENT);
 
@@ -255,7 +264,7 @@ describe("assistant page", () => {
     ["the stream ends early", (stream: ReturnType<typeof mockStream>) => stream.end()],
   ])("ASTR-15 removes the partial text and keeps the facts when %s", async (_, finish) => {
     const stream = mockStream();
-    render(<AssistantPage />);
+    await openAssistant();
     await ask();
     await stream.send(FACTS_EVENT);
     await stream.send({ type: "text", text: "Texto pela metade" });
@@ -271,7 +280,7 @@ describe("assistant page", () => {
 
   it("ASTR-14 cancels the question and drops what arrived when the course changes", async () => {
     const stream = mockStream();
-    render(<AssistantPage />);
+    await openAssistant();
     await ask();
     await stream.send(FACTS_EVENT);
 
@@ -284,9 +293,9 @@ describe("assistant page", () => {
     expect(sendButton()).toBeEnabled();
   });
 
-  it("ASTR-14 cancels the question when the user leaves the page", async () => {
+  it("ASTR-14 cancels the question when the user leaves the private area", async () => {
     const stream = mockStream();
-    const { unmount } = render(<AssistantPage />);
+    const { unmount } = await openAssistant();
     await ask();
     expect(stream.isCancelled()).toBe(false);
 
@@ -297,7 +306,7 @@ describe("assistant page", () => {
 
   it("ASTR-16 announces the answer to screen readers once, when it is ready", async () => {
     const stream = mockStream();
-    const { container } = render(<AssistantPage />);
+    const { container } = await openAssistant();
     const announced = () =>
       [...container.querySelectorAll("[aria-live]")].map((region) => region.textContent);
     await ask();
@@ -313,7 +322,7 @@ describe("assistant page", () => {
 
   it("ASST-17 sends a suggested question on click and shows its answer", async () => {
     const post = mockAnswer();
-    render(<AssistantPage />);
+    await openAssistant();
 
     await userEvent.click(screen.getByRole("button", { name: "O curso é concorrido?" }));
 
@@ -330,7 +339,7 @@ describe("assistant page", () => {
     ["ASST-25", 503, "O assistente está indisponível no momento. Tente novamente em instantes."],
   ])("%s explains the status %s and keeps the question", async (_, status, message) => {
     vi.spyOn(apiClient, "postStream").mockRejectedValue(apiError(status));
-    render(<AssistantPage />);
+    await openAssistant();
 
     await ask("O NDE se reúne?");
 
@@ -342,7 +351,7 @@ describe("assistant page", () => {
   it("ASST-26 asks for a course and blocks sending while none is selected", async () => {
     signIn("student");
     act(() => useCourseStore.getState().clearActiveCourse());
-    render(<AssistantPage />);
+    await openAssistant();
 
     expect(
       screen.getByText("Selecione um curso na barra acima para perguntar.")
@@ -353,7 +362,7 @@ describe("assistant page", () => {
 
   it("ASST-01 drops the answers of the previous course when the course changes", async () => {
     mockAnswer();
-    render(<AssistantPage />);
+    await openAssistant();
     await ask();
     await screen.findByRole("article");
 
@@ -361,4 +370,174 @@ describe("assistant page", () => {
 
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
   });
+
+  const chat = () => screen.queryByRole("dialog", { name: "Assistente do curso" });
+
+  it.each(["admin", "teacher", "student"] as const)(
+    "ASWG-01 shows the button, with the chat closed, to a logged %s",
+    (role) => {
+      signIn(role);
+      render(<AssistantWidget />);
+
+      expect(widgetButton()).toBeInTheDocument();
+      expect(chat()).not.toBeInTheDocument();
+    }
+  );
+
+  it("ASWG-02 shows nothing without a session", () => {
+    resetStores();
+    const { container } = render(<AssistantWidget />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("ASWG-03 opens the chat with the focus on the question", async () => {
+    await openAssistant();
+
+    expect(chat()).toBeInTheDocument();
+    expect(field()).toHaveFocus();
+  });
+
+  it.each([
+    ["the button", () => userEvent.click(widgetButton())],
+    ["the X", () => userEvent.click(screen.getByRole("button", { name: "Fechar assistente" }))],
+    ["Esc", () => userEvent.keyboard("{Escape}")],
+  ])("ASWG-04 closes with %s and gives the focus back to the button", async (_, close) => {
+    await openAssistant();
+
+    await close();
+
+    await waitFor(() => expect(chat()).not.toBeInTheDocument());
+    expect(widgetButton()).toHaveFocus();
+  });
+
+  it("ASWG-05 stays open while the user works on the screen behind it", async () => {
+    const onClick = vi.fn();
+    render(<button onClick={onClick}>Próxima página</button>);
+    await openAssistant();
+    const outside = screen.getByRole("button", { name: "Próxima página" });
+
+    await userEvent.click(outside);
+
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(outside).toHaveFocus();
+    expect(chat()).toBeInTheDocument();
+  });
+
+  it("ASWG-10 keeps answers and the typed question when the chat is closed", async () => {
+    mockAnswer();
+    await openAssistant();
+    await ask();
+    await screen.findByText(ANSWER.text!);
+    await userEvent.type(field(), "E o colegiado");
+
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(widgetButton());
+
+    expect(screen.getByRole("article", { name: "O NDE se reúne?" })).toHaveTextContent(ANSWER.text!);
+    expect(field()).toHaveValue("E o colegiado");
+  });
+
+  it("ASWG-10 goes on receiving the answer while the chat is closed", async () => {
+    const stream = mockStream();
+    await openAssistant();
+    await ask();
+    await userEvent.click(screen.getByRole("button", { name: "Fechar assistente" }));
+
+    expect(stream.isCancelled()).toBe(false);
+    await stream.send(FACTS_EVENT);
+    await stream.send({ type: "answer", answer: ANSWER });
+    await stream.end();
+    await userEvent.click(widgetButton());
+
+    expect(screen.getByRole("article")).toHaveTextContent(ANSWER.text!);
+    expect(field()).toHaveValue("");
+  });
+
+  it("ASWG-11 cancels the question and forgets the conversation when the user signs out", async () => {
+    mockAnswer();
+    await openAssistant();
+    await ask();
+    await screen.findByText(ANSWER.text!);
+    const stream = mockStream();
+    await ask("E o colegiado?");
+
+    act(() => useAuthStore.getState().clearSession());
+    expect(stream.isCancelled()).toBe(true);
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+
+    act(() => signIn("teacher", { activeCourse: makeCourse({ id: "course-1" }) }));
+    await userEvent.click(widgetButton());
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(field()).toHaveValue("");
+  });
+
+  it("ASWG-11 starts over, with the chat still open, when the course changes", async () => {
+    mockAnswer();
+    await openAssistant();
+    await ask();
+    await userEvent.type(field(), "E o colegiado");
+
+    act(() => useCourseStore.getState().setActiveCourse(makeCourse({ id: "course-2" })));
+
+    expect(chat()).toBeInTheDocument();
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(field()).toHaveValue("");
+  });
+
+  it("ASWG-12 lists the questions in order, above the field", async () => {
+    mockAnswer();
+    await openAssistant();
+    await ask("Primeira pergunta?");
+    await ask("Segunda pergunta?");
+
+    const articles = screen.getAllByRole("article");
+    expect(articles.map((article) => article.getAttribute("aria-label"))).toEqual([
+      "Primeira pergunta?",
+      "Segunda pergunta?",
+    ]);
+    expect(
+      articles[1].compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(articles[1].parentElement).not.toContainElement(field());
+  });
+
+  it("ASWG-13 shows the question at once, loading, and scrolls to it", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(321);
+    mockStream();
+    await openAssistant();
+
+    await ask();
+
+    const question = screen.getByRole("article", { name: "O NDE se reúne?" });
+    expect(within(question).getByRole("status")).toHaveTextContent("Analisando os dados do curso");
+    expect(question.parentElement!.scrollTop).toBe(321);
+  });
+
+  it("ASWG-14 offers the suggestions only until the first question", async () => {
+    mockAnswer();
+    await openAssistant();
+    const suggestions = () => screen.queryByRole("region", { name: "Sugestões de perguntas" });
+    expect(suggestions()).toBeInTheDocument();
+
+    await ask();
+
+    expect(suggestions()).not.toBeInTheDocument();
+  });
+
+  it.each([429, 503])(
+    "ASWG-18 takes a question refused with %s out of the conversation and keeps the others",
+    async (status) => {
+      mockAnswer();
+      await openAssistant();
+      await ask("Primeira pergunta?");
+      vi.spyOn(apiClient, "postStream").mockRejectedValue(apiError(status));
+
+      await ask("Segunda pergunta?");
+
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(screen.getByRole("article")).toHaveAccessibleName("Primeira pergunta?");
+      expect(field()).toHaveValue("Segunda pergunta?");
+    }
+  );
 });

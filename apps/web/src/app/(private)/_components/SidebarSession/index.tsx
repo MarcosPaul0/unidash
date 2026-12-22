@@ -1,7 +1,6 @@
 import {
   BookBookmarkIcon,
   ChalkboardTeacherIcon,
-  ChatCircleTextIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { Logo } from "@unidash/assets/svgs/Logo";
@@ -32,12 +31,6 @@ export function SidebarSession() {
             text="Dashboard"
             href={APP_ROUTES.private.dashboard}
             icon={<SquaresFourIcon />}
-          />
-
-          <SidebarLink
-            text="Assistente"
-            href={APP_ROUTES.private.assistant}
-            icon={<ChatCircleTextIcon />}
           />
 
           <Can allowedRoles={["admin"]}>
