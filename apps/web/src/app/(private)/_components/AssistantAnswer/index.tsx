@@ -20,6 +20,8 @@ interface AssistantAnswerProps {
   isWriting: boolean;
 }
 
+/** Fato do 2.16 com o conceito, que fica à vista mesmo quando o texto não o cita. */
+const GRADE_FACT_ID = "conceito";
 const WRITING_MESSAGE = "Escrevendo a explicação…";
 
 export function AssistantAnswer({
@@ -52,7 +54,17 @@ function AnswerBody({ answer, isWriting }: AnswerBodyProps) {
 
   const hasCitedFacts = text !== null && !isWriting;
   const citedFacts = facts.filter((fact) => citedFactIds.includes(fact.id));
-  const otherFacts = facts.filter((fact) => !citedFactIds.includes(fact.id));
+  const uncitedFacts = facts.filter((fact) => !citedFactIds.includes(fact.id));
+
+  // Sem texto ou sem conclusão, os detalhes são a própria resposta: nada se recolhe.
+  const isCompact =
+    answer.status === "answered" && (text !== null || isWriting);
+  const uncitedGrade = uncitedFacts.filter(
+    (fact) => isCompact && fact.id === GRADE_FACT_ID
+  );
+  const otherFacts = uncitedFacts.filter(
+    (fact) => !uncitedGrade.includes(fact)
+  );
 
   return (
     <>
@@ -73,6 +85,12 @@ function AnswerBody({ answer, isWriting }: AnswerBodyProps) {
         </Section>
       )}
 
+      {hasCitedFacts && uncitedGrade.length > 0 && (
+        <Section title="Conceito calculado">
+          <FactList facts={uncitedGrade} />
+        </Section>
+      )}
+
       {!hasCitedFacts && facts.length > 0 && (
         <Section title="Fatos do sistema">
           <FactList facts={facts} />
@@ -80,7 +98,7 @@ function AnswerBody({ answer, isWriting }: AnswerBodyProps) {
       )}
 
       {requirements.length > 0 && (
-        <Section title="O que o critério do INEP pede">
+        <Section title="O que o critério do INEP pede" isCollapsed={isCompact}>
           <ul className="flex flex-col gap-3">
             {requirements.map((requirement) => (
               <li key={requirement.text}>
@@ -112,7 +130,7 @@ function AnswerBody({ answer, isWriting }: AnswerBodyProps) {
       )}
 
       {answer.limitations.length > 0 && (
-        <Section title="Limitações">
+        <Section title="Limitações" isCollapsed={isCompact}>
           <TextList items={answer.limitations} />
         </Section>
       )}
@@ -124,15 +142,12 @@ function AnswerBody({ answer, isWriting }: AnswerBodyProps) {
       )}
 
       {hasCitedFacts && otherFacts.length > 0 && (
-        <details open>
-          <summary className="cursor-pointer font-semibold text-primary">
-            Outros fatos do tema ({otherFacts.length})
-          </summary>
-
-          <div className="pt-2">
-            <FactList facts={otherFacts} />
-          </div>
-        </details>
+        <Section
+          title={`Outros fatos do tema (${otherFacts.length})`}
+          isCollapsed={isCompact}
+        >
+          <FactList facts={otherFacts} />
+        </Section>
       )}
 
       <p className="border-t pt-3 text-xs text-foreground/70">
@@ -142,7 +157,26 @@ function AnswerBody({ answer, isWriting }: AnswerBodyProps) {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+interface SectionProps {
+  title: string;
+  /** Mostra só o título, que abre o conteúdo com um clique. */
+  isCollapsed?: boolean;
+  children: ReactNode;
+}
+
+function Section({ title, isCollapsed = false, children }: SectionProps) {
+  if (isCollapsed) {
+    return (
+      <details>
+        <summary className="cursor-pointer font-title font-semibold text-primary">
+          {title}
+        </summary>
+
+        <div className="pt-2">{children}</div>
+      </details>
+    );
+  }
+
   return (
     <section className="flex flex-col gap-2">
       <h4 className="font-title font-semibold">{title}</h4>

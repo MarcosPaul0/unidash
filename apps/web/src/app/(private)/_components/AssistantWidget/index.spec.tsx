@@ -540,4 +540,77 @@ describe("assistant widget", () => {
       expect(field()).toHaveValue("Segunda pergunta?");
     }
   );
+
+  // O jsdom não calcula tamanhos; a medida real é conferida no navegador.
+  it("ASWG-08 takes the available width and height on small screens", async () => {
+    await openAssistant();
+
+    expect(chat()).toHaveClass(
+      "max-md:w-[calc(100vw-2rem)]",
+      "max-md:h-(--radix-popover-content-available-height)"
+    );
+  });
+
+  const COUNCIL_FACT = /^Em 2024 houve 0 reuniões do conselho de curso/;
+  const GRADE = "A produção registrada alcança pelo menos o conceito 5 no indicador 2.16";
+  const GRADE_FACT = { id: "conceito", text: GRADE, period: "2024 a 2026" };
+
+  it("ASWG-15 leaves in sight the text, the cited facts and the notice, and the rest one click away", async () => {
+    mockAnswer();
+    await openAssistant();
+    await ask();
+
+    expect(await screen.findByText(ANSWER.text!)).toBeVisible();
+    expect(
+      screen.getByText("Em 2024 houve 7 reuniões do NDE", { selector: "section li" })
+    ).toBeVisible();
+    expect(screen.getByText(NOTICE)).toBeVisible();
+
+    for (const [title, content] of [
+      ["O que o critério do INEP pede", "titulação do NDE"],
+      ["Limitações", ANSWER.limitations[0]],
+      ["Outros fatos do tema (1)", COUNCIL_FACT],
+    ] as const) {
+      const part = screen.getByText(title).closest("details")!;
+      const hidden = within(part).getByText(content);
+      expect(hidden).not.toBeVisible();
+
+      await userEvent.click(screen.getByText(title));
+
+      expect(hidden).toBeVisible();
+    }
+  });
+
+  it("ASWG-16 shows the grade the text did not cite, outside the collapsed facts", async () => {
+    mockAnswer({ facts: [...ANSWER.facts, GRADE_FACT] });
+    await openAssistant();
+    await ask();
+
+    expect(await screen.findByText(GRADE)).toBeVisible();
+    expect(screen.getByText("Outros fatos do tema (1)")).toBeInTheDocument();
+  });
+
+  it("ASWG-16 shows the grade once when the text cites it", async () => {
+    mockAnswer({ facts: [...ANSWER.facts, GRADE_FACT], citedFactIds: ["conceito"] });
+    await openAssistant();
+    await ask();
+
+    expect(await screen.findByText(GRADE)).toBeVisible();
+    expect(screen.queryByText("Conceito calculado")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["has no text", { text: null, citedFactIds: [] }],
+    ["reaches no conclusion", { status: "inconclusive", citedFactIds: [] }],
+  ] as const)("ASWG-17 collapses nothing when the answer %s", async (_, answer) => {
+    mockAnswer({ ...answer, citedFactIds: [], availableTopics: ["Estágio"] });
+    await openAssistant();
+    await ask();
+
+    const article = within(await screen.findByRole("article"));
+    expect(article.getByText(COUNCIL_FACT, { selector: "section > ul > li" })).toBeVisible();
+    expect(article.getByText(ANSWER.limitations[0])).toBeVisible();
+    expect(article.getByText("Estágio")).toBeVisible();
+    expect(article.queryByRole("group")).not.toBeInTheDocument();
+  });
 });

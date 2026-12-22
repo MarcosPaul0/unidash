@@ -60,6 +60,7 @@ function Widget() {
           className={`
             z-40 flex flex-col p-0 overflow-hidden rounded-2xl shadow-xl
             w-[28rem] h-[min(44rem,var(--radix-popover-content-available-height))]
+            max-md:w-[calc(100vw-2rem)] max-md:h-(--radix-popover-content-available-height)
           `}
         >
           <header className="flex items-center justify-between gap-2 border-b px-4 py-3">
