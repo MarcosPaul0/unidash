@@ -160,6 +160,7 @@ describe('Tool runner', () => {
                 value: 1000,
               })),
             })),
+            periodValues: [],
             isFallback: false,
             omittedYears: [],
             limitations: [],

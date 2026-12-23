@@ -8,7 +8,7 @@ import {
   type ToolResult,
 } from '../assistant-tool';
 
-interface PeriodRecord {
+export interface PeriodRecord {
   year: number;
   semester: Semester;
 }
@@ -23,23 +23,46 @@ export abstract class CategoryTool<
   protected abstract load(courseId: string): Promise<Source[]>;
 
   /** Os campos de um grupo de registros, que nunca vem vazio. */
-  protected abstract valuesOf(records: Source[]): FieldValue[];
+  protected abstract valuesOf(
+    records: Source[],
+    groupBy: ToolRequest['groupBy'],
+  ): FieldValue[];
 
-  async run({ courseId, filters, groupBy }: ToolRequest): Promise<ToolResult> {
+  /** Os registros que valem num grupo; uma foto fica só com a mais recente. */
+  protected pickFrom(records: Source[]): Source[] {
+    return records;
+  }
+
+  /** Partes da categoria sem registro no grupo: ausência não é zero. */
+  protected missingDataOf?(records: Source[]): string[];
+
+  /** Acrescenta o que não é de um registro só. */
+  protected complete?(
+    result: ToolResult,
+    sources: { all: Source[]; used: Source[] },
+    request: ToolRequest,
+  ): ToolResult | Promise<ToolResult>;
+
+  async run(request: ToolRequest): Promise<ToolResult> {
+    const { courseId, filters, groupBy } = request;
     const all = await this.load(courseId);
     const matching = all.filter((source) => matches(source, filters));
     const isFallback = matching.length === 0 && all.length > 0;
+    const used = isFallback ? all : matching;
 
-    return {
+    const result: ToolResult = {
       tool: this.name,
       category: this.category,
       label: this.label,
       yearsWithRecords: yearsOf(all).reverse(),
-      records: this.group(isFallback ? all : matching, groupBy),
+      records: this.group(used, groupBy),
+      periodValues: [],
       isFallback,
       omittedYears: [],
       limitations: this.limitationsOf(all, isFallback),
     };
+
+    return this.complete?.(result, { all, used }, request) ?? result;
   }
 
   private group(
@@ -48,23 +71,38 @@ export abstract class CategoryTool<
   ): CategoryRecord[] {
     return yearsOf(sources).flatMap((year) => {
       const ofYear = sources.filter((source) => source.year === year);
-      const semesters = [
-        ...new Set(ofYear.map(({ semester }) => semester)),
-      ].sort();
 
       if (groupBy === 'year') {
-        return [{ year, semesters, values: this.valuesOf(ofYear) }];
+        const picked = this.pickFrom(ofYear);
+
+        return [
+          {
+            year,
+            semesters: semestersOf(picked),
+            ...this.describe(picked, groupBy),
+          },
+        ];
       }
 
-      return [...semesters].reverse().map((semester) => ({
-        year,
-        semester,
-        semesters: [semester],
-        values: this.valuesOf(
-          ofYear.filter((source) => source.semester === semester),
-        ),
-      }));
+      return semestersOf(ofYear)
+        .reverse()
+        .map((semester) => ({
+          year,
+          semester,
+          semesters: [semester],
+          ...this.describe(
+            ofYear.filter((source) => source.semester === semester),
+            groupBy,
+          ),
+        }));
     });
+  }
+
+  private describe(records: Source[], groupBy: ToolRequest['groupBy']) {
+    return {
+      values: this.valuesOf(records, groupBy),
+      missingData: this.missingDataOf?.(records),
+    };
   }
 
   private limitationsOf(all: Source[], isFallback: boolean) {
@@ -91,11 +129,11 @@ function matches(
   );
 }
 
+function semestersOf(sources: PeriodRecord[]) {
+  return [...new Set(sources.map(({ semester }) => semester))].sort();
+}
+
 /** Do mais recente para o mais antigo. */
 function yearsOf(sources: PeriodRecord[]) {
   return [...new Set(sources.map(({ year }) => year))].sort((a, b) => b - a);
-}
-
-export function sumOf<T>(records: T[], pick: (record: T) => number) {
-  return records.reduce((sum, record) => sum + pick(record), 0);
 }

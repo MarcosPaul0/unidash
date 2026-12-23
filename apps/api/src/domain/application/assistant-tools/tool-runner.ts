@@ -41,6 +41,7 @@ export class ToolRunner {
                 courseId,
                 filters: filters.reduce(mergeFilters),
                 groupBy: citesSemester ? 'semester' : 'year',
+                currentYear,
               }),
             ]
           : [];

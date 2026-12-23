@@ -4,9 +4,16 @@ import type { Semester } from '@/domain/entities/course-data';
 export interface FieldValue {
   /** Para o modelo: em inglês, com o termo oficial ("tccDefenses_defesas"). */
   name: string;
+  /** Id próprio, quando ele não depende do período. */
+  id?: string;
+  /** Reúne valores no resultado do modelo: { "byIngressYear": { "2020": 26 } }. */
+  group?: string;
+  /** Ano de que o valor fala, quando não é o do registro: o de ingresso. */
+  subjectYear?: number;
   /** Para a tela, em português. */
   label: string;
   value: number | boolean;
+  unit?: '%' | 'dias' | 'horas';
 }
 
 export interface CategoryRecord {
@@ -15,6 +22,28 @@ export interface CategoryRecord {
   semester?: Semester;
   semesters: Semester[];
   values: FieldValue[];
+  /** Em inglês: partes da categoria sem registro no período. */
+  missingData?: string[];
+  /** Só em fotos, como a contagem de alunos ativos. */
+  snapshot?: 'most recent';
+}
+
+/** Valores de um período inteiro, como a janela do 2.16. */
+export interface PeriodValues {
+  /** Para o modelo, em inglês. */
+  period: string;
+  /** Para a tela, em português. */
+  periodLabel: string;
+  values: FieldValue[];
+  /** Em inglês: o que o modelo precisa saber para não ler errado. */
+  notes?: string[];
+}
+
+/** Conceito do 2.16 calculado pelo código. */
+export interface Concept {
+  value: number;
+  /** Faltam anos na janela: o conceito é um piso. */
+  isMinimum: boolean;
 }
 
 export interface ToolFilters {
@@ -27,6 +56,7 @@ export interface ToolRequest {
   courseId: string;
   filters: ToolFilters;
   groupBy: 'year' | 'semester';
+  currentYear: number;
 }
 
 export interface ToolResult {
@@ -38,6 +68,8 @@ export interface ToolResult {
   yearsWithRecords: number[];
   /** Do mais recente para o mais antigo. */
   records: CategoryRecord[];
+  periodValues: PeriodValues[];
+  concept?: Concept;
   /** O filtro não tinha registros: estes são todos os que existem. */
   isFallback: boolean;
   /** Anos retirados para o resultado caber no contexto do modelo. */
