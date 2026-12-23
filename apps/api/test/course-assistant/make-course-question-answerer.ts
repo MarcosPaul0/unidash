@@ -92,6 +92,8 @@ export function makeCourseQuestionAnswerer({ timeLimitInMs = 60_000 } = {}) {
   ]);
   const sut = new AnswerCourseQuestionUseCase(
     coursesRepository,
+    repositories.teacherCourses,
+    catalog,
     new ToolPlanner(languageModel, catalog),
     new ToolRunner(catalog),
     new AnswerComposer(languageModel),

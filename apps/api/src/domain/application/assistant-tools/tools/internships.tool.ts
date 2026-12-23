@@ -11,7 +11,7 @@ export class InternshipsTool extends CategoryTool<CourseInternshipData> {
   readonly description =
     'Internships (estágios): count, distinct advisors, average duration in days, employment type.';
   protected readonly category = 'internships (estágios)';
-  protected readonly label = 'Estágios';
+  readonly label = 'Estágios';
 
   constructor(private repository: CourseInternshipDataRepository) {
     super();

@@ -33,7 +33,7 @@ export class StudentActivitiesTool extends CategoryTool<Source> {
     'Student activities by type: teaching (including tutoring, monitoria), research (including scientific events), extension, student representation.';
   protected readonly category =
     'student_activities (atividades complementares e de extensão)';
-  protected readonly label = 'Atividades dos alunos';
+  readonly label = 'Atividades dos alunos';
 
   constructor(
     private teachingRepository: CourseTeachingComplementaryActivitiesDataRepository,

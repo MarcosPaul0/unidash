@@ -18,7 +18,6 @@ export abstract class CategoryTool<
   Source extends PeriodRecord,
 > extends AssistantTool {
   protected abstract readonly category: string;
-  protected abstract readonly label: string;
 
   protected abstract load(courseId: string): Promise<Source[]>;
 

@@ -17,6 +17,8 @@ export interface AssistantAnswer {
   text: string | null;
   consultedData: ConsultedData[];
   limitations: string[];
+  /** Só quando nenhuma tool serve à pergunta: o que o assistente conhece. */
+  availableCategories: string[];
   notice: string;
 }
 

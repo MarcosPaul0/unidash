@@ -13,7 +13,7 @@ export class TeacherProjectsTool extends CategoryTool<TeacherResearchAndExtensio
   readonly description =
     'Research and extension projects of all active teachers together. No individual teachers.';
   protected readonly category = 'teacher_projects (projetos dos docentes)';
-  protected readonly label = 'Projetos dos docentes';
+  readonly label = 'Projetos dos docentes';
 
   constructor(
     private repository: TeacherResearchAndExtensionProjectsDataRepository,

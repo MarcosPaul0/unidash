@@ -11,7 +11,7 @@ export class CompletionWorkTool extends CategoryTool<CourseCompletionWorkData> {
   readonly description =
     'Completion work (TCC): enrollments, defenses and abandonments.';
   protected readonly category = 'completion_work (TCC)';
-  protected readonly label = 'Trabalho de conclusão de curso';
+  readonly label = 'Trabalho de conclusão de curso';
 
   constructor(private repository: CourseCompletionWorkDataRepository) {
     super();

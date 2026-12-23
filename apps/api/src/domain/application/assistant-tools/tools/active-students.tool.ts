@@ -19,7 +19,7 @@ export class ActiveStudentsTool extends CategoryTool<CourseActiveStudentsData> {
     'Active (enrolled) students counted in each semester, split by the year they entered the course (ingress year). The filters apply to the semester of the count, not to the year of entry.';
   protected readonly category =
     'active_students (alunos ativos). Each record is a snapshot; the newest one is the current situation';
-  protected readonly label = 'Alunos ativos';
+  readonly label = 'Alunos ativos';
 
   constructor(
     private repository: CourseActiveStudentsDataRepository,

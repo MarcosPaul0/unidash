@@ -1,3 +1,4 @@
+import { calculate, describeCalculation, isPercentage, type Calculation } from './calculate';
 import type { ConsultedData } from './assistant-answer';
 import type {
   CategoryRecord,
@@ -83,6 +84,28 @@ export function toConsultedData({
   ];
 }
 
+/** As contas que comprovam o texto, como mais uma categoria. */
+export function toConsultedCalculations(
+  calculations: Calculation[],
+): ConsultedData[] {
+  return calculations.length > 0
+    ? [
+        {
+          label: 'Cálculos',
+          period: 'Com os dados consultados',
+          values: calculations.map((calculation, index) => ({
+            id: `calculate:${index + 1}`,
+            label: describeCalculation(calculation),
+            value: formatNumber(
+              Math.round(calculate(calculation)! * 100) / 100,
+              isPercentage(calculation) ? '%' : undefined,
+            ),
+          })),
+        },
+      ]
+    : [];
+}
+
 function valueId(
   tool: string,
   period: string,
@@ -110,6 +133,10 @@ function formatValue({ value, unit }: FieldValue) {
     return value ? 'Sim' : 'Não';
   }
 
+  return formatNumber(value, unit);
+}
+
+function formatNumber(value: number, unit?: FieldValue['unit']) {
   const number = value.toLocaleString('pt-BR');
 
   return unit === '%' ? `${number}%` : [number, unit].filter(Boolean).join(' ');

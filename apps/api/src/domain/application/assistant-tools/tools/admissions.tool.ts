@@ -11,7 +11,7 @@ export class AdmissionsTool extends CategoryTool<CourseStudentsData> {
   readonly description =
     'Vacancies (vagas), entrance exam subscribers (inscritos), entrants (ingressantes) and candidates per vacancy.';
   protected readonly category = 'admissions (vagas e ingresso)';
-  protected readonly label = 'Vagas e ingresso';
+  readonly label = 'Vagas e ingresso';
 
   constructor(private repository: CourseStudentsDataRepository) {
     super();

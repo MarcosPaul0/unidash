@@ -25,7 +25,7 @@ export class IncomingStudentProfileTool extends CategoryTool<StudentIncomingData
     'Survey of incoming students (calouros): English level, work expectation, previous education, reasons for choosing the course and the university, hobbies, technologies, assets, affinity with school subjects.';
   protected readonly category =
     'incoming_student_profile (perfil do ingressante). Each value is a number of students who answered the survey';
-  protected readonly label = 'Perfil do ingressante';
+  readonly label = 'Perfil do ingressante';
 
   constructor(private repository: StudentIncomingDataRepository) {
     super();

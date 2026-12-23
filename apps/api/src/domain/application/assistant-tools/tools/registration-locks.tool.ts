@@ -11,7 +11,7 @@ export class RegistrationLocksTool extends CategoryTool<CourseRegistrationLockDa
   readonly description =
     'Registration locks (trancamentos de matrícula): total and by reason.';
   protected readonly category = 'registration_locks (trancamentos de matrícula)';
-  protected readonly label = 'Trancamentos de matrícula';
+  readonly label = 'Trancamentos de matrícula';
 
   constructor(private repository: CourseRegistrationLockDataRepository) {
     super();

@@ -19,7 +19,7 @@ export class DeparturesTool extends CategoryTool<Source> {
   readonly description =
     'Students who finished or left the course: graduates (formados, who completed the course), dropouts (evasão), withdrawals, transfers, removals. Includes the yearly dropout rate.';
   protected readonly category = 'departures (formados e evasão)';
-  protected readonly label = 'Formados e evasão';
+  readonly label = 'Formados e evasão';
 
   constructor(
     private departuresRepository: CourseDepartureDataRepository,

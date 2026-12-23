@@ -11,7 +11,7 @@ export class TeacherWorkloadTool extends CategoryTool<CourseTeacherWorkloadData>
   readonly description =
     'Teaching hours (carga horária) of all teachers together: total, number of teachers and average.';
   protected readonly category = 'teacher_workload (carga horária docente)';
-  protected readonly label = 'Carga horária docente';
+  readonly label = 'Carga horária docente';
 
   constructor(private repository: CourseTeacherWorkloadDataRepository) {
     super();

@@ -11,7 +11,7 @@ export class CoordinationTool extends CategoryTool<CourseCoordinationData> {
   readonly description =
     'Course coordination: service requests, actions, action plans, and meetings of the NDE, course council (colegiado) and higher boards.';
   protected readonly category = 'coordination (coordenação, NDE e colegiado)';
-  protected readonly label = 'Coordenação, NDE e colegiado';
+  readonly label = 'Coordenação, NDE e colegiado';
 
   constructor(private repository: CourseCoordinationDataRepository) {
     super();

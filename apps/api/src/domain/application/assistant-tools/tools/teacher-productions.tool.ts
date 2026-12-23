@@ -30,7 +30,7 @@ export class TeacherProductionsTool extends CategoryTool<Production> {
   readonly description =
     'Scientific productions of all active teachers together: journal articles, congress papers, book chapters, programs, abstracts. Includes the grade calculated for INEP indicator 2.16. No individual teachers.';
   protected readonly category = 'teacher_productions (produção docente)';
-  protected readonly label = 'Produção docente';
+  readonly label = 'Produção docente';
 
   constructor(
     private repository: TeacherTechnicalScientificProductionsDataRepository,

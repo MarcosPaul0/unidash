@@ -81,6 +81,8 @@ export interface ToolResult {
 /** Dados de uma categoria. Não conhece a pergunta nem o modelo. */
 export abstract class AssistantTool {
   abstract readonly name: string;
+  /** Para a tela, em português. */
+  abstract readonly label: string;
   /** Em inglês: é o que o modelo lê para escolher a tool. */
   abstract readonly description: string;
 
