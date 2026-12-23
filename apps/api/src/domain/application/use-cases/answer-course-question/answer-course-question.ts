@@ -19,6 +19,9 @@ import { AssistantUnavailableError } from '../errors/assistant-unavailable-error
 export const ASSISTANT_NOTICE =
   'Inferência automática com base nos dados do sistema. Não é avaliação oficial do INEP.';
 
+const INCONCLUSIVE_MESSAGE =
+  'Não é possível chegar a uma conclusão com os dados do sistema.';
+
 interface AnswerCourseQuestionUseCaseRequest {
   courseId: string;
   question: string;
@@ -68,14 +71,29 @@ export class AnswerCourseQuestionUseCase {
 
     try {
       const calls = await this.planner.plan(maskedQuestion, modelSignal);
-      const results = await this.runner.run(calls, courseId);
+      const results = await this.runner.run(calls, {
+        question,
+        courseId,
+        currentYear: new Date().getFullYear(),
+      });
 
       const answer: AssistantAnswer = {
         status: 'answered',
         text: null,
         consultedData: results.flatMap(toConsultedData),
+        limitations: results.flatMap(({ limitations }) => limitations),
         notice: ASSISTANT_NOTICE,
       };
+
+      if (results.every(({ records }) => records.length === 0)) {
+        return right({
+          answer: {
+            ...answer,
+            status: 'inconclusive',
+            text: INCONCLUSIVE_MESSAGE,
+          },
+        });
+      }
 
       onProgress?.({ type: 'data', answer });
 

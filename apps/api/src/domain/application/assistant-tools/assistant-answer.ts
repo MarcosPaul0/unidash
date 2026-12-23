@@ -16,6 +16,7 @@ export interface AssistantAnswer {
   /** null quando o modelo falhou ou o texto dele foi reprovado. */
   text: string | null;
   consultedData: ConsultedData[];
+  limitations: string[];
   notice: string;
 }
 

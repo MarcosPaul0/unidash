@@ -104,6 +104,19 @@ describe('Answer course question', () => {
     expect(assistant.languageModel.requests).toEqual([]);
   });
 
+  it('ATOL-23 does not conclude when no tool has any record', async () => {
+    assistant.repositories.works.courseCompletionWorkData = [];
+    assistant.languageModel.reply(PLAN);
+
+    expect(await assistant.ask(QUESTION)).toMatchObject({
+      status: 'inconclusive',
+      text: 'Não é possível chegar a uma conclusão com os dados do sistema.',
+      consultedData: [],
+      limitations: ['Não há registros de "Trabalho de conclusão de curso".'],
+    });
+    expect(assistant.languageModel.writings).toEqual([]);
+  });
+
   it('ATOL-10 orders the final answer in Brazilian Portuguese', async () => {
     assistant.languageModel.reply(PLAN, 'Houve 16 defesas em 2024.');
 
