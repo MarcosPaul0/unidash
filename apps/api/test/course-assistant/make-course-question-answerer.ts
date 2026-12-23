@@ -9,6 +9,7 @@ import { AdmissionsTool } from '@/domain/application/assistant-tools/tools/admis
 import { CoordinationTool } from '@/domain/application/assistant-tools/tools/coordination.tool';
 import { DeparturesTool } from '@/domain/application/assistant-tools/tools/departures.tool';
 import { IncomingStudentProfileTool } from '@/domain/application/assistant-tools/tools/incoming-student-profile.tool';
+import { InepCriterionTool } from '@/domain/application/assistant-tools/tools/inep-criterion.tool';
 import { InternshipsTool } from '@/domain/application/assistant-tools/tools/internships.tool';
 import { RegistrationLocksTool } from '@/domain/application/assistant-tools/tools/registration-locks.tool';
 import { StudentActivitiesTool } from '@/domain/application/assistant-tools/tools/student-activities.tool';
@@ -89,6 +90,7 @@ export function makeCourseQuestionAnswerer({ timeLimitInMs = 60_000 } = {}) {
     new TeacherProjectsTool(repositories.projects, repositories.teacherCourses),
     new TeacherWorkloadTool(repositories.workloads),
     new IncomingStudentProfileTool(repositories.incoming),
+    new InepCriterionTool(),
   ]);
   const sut = new AnswerCourseQuestionUseCase(
     coursesRepository,

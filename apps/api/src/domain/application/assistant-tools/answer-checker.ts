@@ -1,5 +1,6 @@
 import type { FieldValue, ToolResult } from './assistant-tool';
 import { calculate, type Calculation } from './calculate';
+import { citesWrongConcept, claimsCriterion } from './criterion-claims';
 import { numbersIn, type WrittenNumber } from './numbers-in-text';
 
 const MAX_DECIMALS = 2;
@@ -10,6 +11,8 @@ export interface Evidence {
   /** Anos citados na pergunta, de 1900 ao corrente. */
   askedYears: number[];
   calculations: Calculation[];
+  /** A pergunta ou os dados tratam de um critério do INEP. */
+  isAboutCriterion: boolean;
 }
 
 export interface AnswerCheck {
@@ -18,10 +21,14 @@ export interface AnswerCheck {
   unknownNumbers: string[];
   /** Quantidade que nem dá para conferir, como "metade". */
   unverifiableQuantity: boolean;
+  /** Diz que um critério é ou não atendido, ou cita outro conceito. */
+  claimsVerdict: boolean;
 }
 
 export function checkAnswer(text: string, evidence: Evidence): AnswerCheck {
-  const numbers = numbersIn(withoutReferences(text, evidence.results));
+  const content = withoutReferences(text, evidence.results);
+  const concept = evidence.results.find((result) => result.concept)?.concept;
+  const numbers = numbersIn(content);
   const known = knownNumbers(evidence);
   const calculated = evidence.calculations.flatMap(
     (calculation) => calculate(calculation) ?? [],
@@ -38,6 +45,9 @@ export function checkAnswer(text: string, evidence: Evidence): AnswerCheck {
       )
       .map((number) => number.text),
     unverifiableQuantity: numbers.some(({ value }) => value === null),
+    claimsVerdict:
+      citesWrongConcept(content, concept) ||
+      (evidence.isAboutCriterion && claimsCriterion(content, concept)),
   };
 }
 
@@ -79,14 +89,19 @@ function knownNumbers({ results, askedYears }: Evidence) {
     ...askedYears,
     ...results.flatMap(({ yearsWithRecords }) => yearsWithRecords),
     ...fields.flatMap(({ value, subjectYear }) => [value, subjectYear]),
+    // "Pelo menos 50% dos docentes com 9 produções em 3 anos".
+    ...results.flatMap(({ criterion }) =>
+      criterion ? numbersIn(criterion.text).map(({ value }) => value) : [],
+    ),
     // "Docentes com 9 ou mais produções", "2024 a 2026".
     ...results
       .flatMap(({ periodValues }) => periodValues)
-      .flatMap(({ periodLabel, notes = [], values }) => [
-        periodLabel,
+      .flatMap(({ period, notes = [], values }) => [
+        period,
         ...notes,
-        ...values.map(({ label }) => label.replace(/\d\.\d+/g, '')),
+        ...values.map(({ label }) => label),
       ])
+      .map((text) => text.replace(/\d\.\d+/g, ''))
       .flatMap((text) => numbersIn(text).map(({ value }) => value)),
   ]);
 }
@@ -96,7 +111,13 @@ function withoutReferences(text: string, results: ToolResult[]) {
   const records = results.flatMap((result) => result.records);
   const semesters = records.flatMap((record) => record.semesters);
   const hasFullYear = records.some((record) => record.semesters.length > 1);
-  const hasConcept = results.some(({ concept }) => concept);
+  const indicators = results
+    .flatMap(({ concept, criterion }) => [
+      ...(concept ? ['2.16'] : []),
+      ...(criterion ? [criterion.indicator] : []),
+    ])
+    .map((indicator) => indicator.replace('.', '[.,]'))
+    .join('|');
 
   const references = [
     // "1º semestre" e "2024/1", se há registro desse semestre.
@@ -108,8 +129,11 @@ function withoutReferences(text: string, results: ToolResult[]) {
         `(?<=(?<!\\d)\\d{4})[/.]${number}(?!\\d)`,
       ]),
     ...(hasFullYear ? ['(?<!\\p{L})(?:dois|2)\\s+(?=semestres)'] : []),
-    ...(hasConcept
-      ? ['(?<=(?:indicador|critério)\\s(?:do INEP\\s)?)2\\.16(?![\\d.,]\\d)']
+    // Só onde o código é referência: "1.7 estágios" é quantidade.
+    ...(indicators
+      ? [
+          `(?<=(?:indicador|critério|item|no|do|ao|o)\\s(?:do INEP\\s)?)(?:${indicators})(?!\\d|[.,]\\d)`,
+        ]
       : []),
   ];
 

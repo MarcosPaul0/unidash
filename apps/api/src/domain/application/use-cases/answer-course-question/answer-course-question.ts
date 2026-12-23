@@ -8,6 +8,7 @@ import type {
   AssistantProgress,
 } from '../../assistant-tools/assistant-answer';
 import { AssistantToolCatalog } from '../../assistant-tools/assistant-tool-catalog';
+import { resolveRequirements } from '../../assistant-tools/inep-criteria';
 import { ToolPlanner } from '../../assistant-tools/tool-planner';
 import {
   toConsultedCalculations,
@@ -121,9 +122,14 @@ export class AnswerCourseQuestionUseCase {
         courseId,
         currentYear,
       });
+      const { requirements, limitations } = resolveRequirements(results);
       const consulted = {
         consultedData: results.flatMap(toConsultedData),
-        limitations: results.flatMap(({ limitations }) => limitations),
+        requirements,
+        limitations: [
+          ...results.flatMap((result) => result.limitations),
+          ...limitations,
+        ],
       };
 
       if (results.every(({ records }) => records.length === 0)) {
@@ -171,6 +177,7 @@ const EMPTY_ANSWER: AssistantAnswer = {
   status: 'answered',
   text: null,
   consultedData: [],
+  requirements: [],
   limitations: [],
   availableCategories: [],
   notice: ASSISTANT_NOTICE,

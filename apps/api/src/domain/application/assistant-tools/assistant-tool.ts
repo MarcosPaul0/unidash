@@ -39,6 +39,26 @@ export interface PeriodValues {
   notes?: string[];
 }
 
+export interface CriterionRequirement {
+  /** Para a tela, em português. */
+  text: string;
+  textInEnglish: string;
+  /** Vazio quando o sistema não tem dado nenhum sobre ela. */
+  supportedBy?: string[];
+}
+
+/** Um indicador do instrumento de avaliação do INEP. */
+export interface Criterion {
+  indicator: string;
+  /** Em inglês, como o texto. */
+  subject: string;
+  text: string;
+  /** Tools com os dados que apoiam as exigências. */
+  relatedTools: string[];
+  requirements: CriterionRequirement[];
+  limitation?: string;
+}
+
 /** Conceito do 2.16 calculado pelo código. */
 export interface Concept {
   value: number;
@@ -57,6 +77,8 @@ export interface ToolRequest {
   filters: ToolFilters;
   groupBy: 'year' | 'semester';
   currentYear: number;
+  /** Só para a tool que tem `indicators`. */
+  indicator?: string;
 }
 
 export interface ToolResult {
@@ -70,6 +92,7 @@ export interface ToolResult {
   records: CategoryRecord[];
   periodValues: PeriodValues[];
   concept?: Concept;
+  criterion?: Criterion;
   /** O filtro não tinha registros: estes são todos os que existem. */
   isFallback: boolean;
   /** Anos retirados para o resultado caber no contexto do modelo. */
@@ -85,6 +108,8 @@ export abstract class AssistantTool {
   abstract readonly label: string;
   /** Em inglês: é o que o modelo lê para escolher a tool. */
   abstract readonly description: string;
+  /** Indicadores que a tool aceita, no lugar dos filtros de período. */
+  readonly indicators?: string[];
 
   abstract run(request: ToolRequest): Promise<ToolResult>;
 }

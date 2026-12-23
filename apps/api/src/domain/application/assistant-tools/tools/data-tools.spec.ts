@@ -178,7 +178,10 @@ describe('Data tools', () => {
   });
 
   it('ATOL-03 offers one tool for each category of data', () => {
-    expect(assistant.catalog.tools.map(({ name }) => name)).toEqual(TOOL_NAMES);
+    expect(assistant.catalog.tools.map(({ name }) => name)).toEqual([
+      ...TOOL_NAMES,
+      'get_inep_criterion',
+    ]);
   });
 
   it('ATOL-02 gives the same data whatever the question is', async () => {

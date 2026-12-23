@@ -341,4 +341,164 @@ describe('Answer course question', () => {
     expect(answer.text).toBeNull();
     expect(answer.consultedData).toHaveLength(2);
   });
+
+  describe('INEP criteria', () => {
+    const ABOUT_TCC = 'O TCC do curso atende ao INEP?';
+    const CRITERION_PLAN = {
+      calls: [{ tool: 'get_inep_criterion', indicator: '1.11' }],
+    };
+    const SAFE_TEXT = 'Em 2024 houve 16 defesas, e faltam dados sobre manuais.';
+
+    it('ATOL-14 consults the related data the model did not ask for', async () => {
+      assistant.languageModel.reply(CRITERION_PLAN, SAFE_TEXT);
+
+      const { answer } = await execute(ABOUT_TCC);
+
+      expect(answer.consultedData.map(({ period }) => period)).toEqual([
+        '2024',
+        '2023',
+      ]);
+      const [{ user }] = assistant.languageModel.writings;
+      expect(user).toContain('"indicator":"1.11"');
+      expect(user).toContain('institutional repository');
+      expect(user).toContain('"tccDefenses_defesas":16');
+    });
+
+    it('ATOL-14 gives the state of each requirement', async () => {
+      assistant.repositories.works.courseCompletionWorkData = [
+        makeCourseCompletionWorkData({
+          year: 2024,
+          enrollments: 35,
+          defenses: 0,
+          abandonments: 9,
+        }),
+      ];
+      assistant.languageModel.reply(
+        CRITERION_PLAN,
+        'Em 2024 houve 35 matrículas.',
+      );
+
+      const { answer } = await execute(ABOUT_TCC);
+
+      expect(answer.requirements).toEqual([
+        {
+          text: 'TCC institucionalizado',
+          status: 'evidence',
+          valueIds: ['get_completion_work:2024:tccEnrollments_matriculas'],
+        },
+        {
+          text: 'formas de apresentação',
+          status: 'noEvidence',
+          valueIds: ['get_completion_work:2024:tccDefenses_defesas'],
+        },
+        { text: 'carga horária', status: 'noData', valueIds: [] },
+        { text: 'orientação e coordenação', status: 'noData', valueIds: [] },
+        { text: 'manuais de apoio', status: 'noData', valueIds: [] },
+        { text: 'repositório institucional', status: 'noData', valueIds: [] },
+      ]);
+      expect(answer.limitations).toContain(
+        'O sistema não tem dados sobre: carga horária; orientação e coordenação; manuais de apoio; repositório institucional.',
+      );
+      const ids = answer.consultedData.flatMap(({ values }) =>
+        values.map(({ id }) => id),
+      );
+      expect(ids).toEqual(
+        expect.arrayContaining(
+          answer.requirements.flatMap(({ valueIds }) => valueIds),
+        ),
+      );
+    });
+
+    it('ATOL-14 has no requirement when no criterion was consulted', async () => {
+      assistant.languageModel.reply(PLAN, 'Houve 16 defesas em 2024.');
+
+      expect((await execute()).answer.requirements).toEqual([]);
+    });
+
+    it('ATOL-14 keeps the filters of the related tool the model chose', async () => {
+      assistant.languageModel.reply(
+        {
+          calls: [
+            ...CRITERION_PLAN.calls,
+            { tool: 'get_completion_work', yearFrom: 2023, yearTo: 2023 },
+          ],
+        },
+        'Em 2023 houve 14 defesas.',
+      );
+
+      const { answer } = await execute(
+        'O TCC atendia ao critério do INEP em 2023?',
+      );
+
+      expect(answer.consultedData.map(({ period }) => period)).toEqual([
+        '2023',
+      ]);
+    });
+
+    it.each([{ indicator: '9.9' }, {}])(
+      'ATOL-20 is unavailable when the criterion does not exist: %j',
+      async (indicator) => {
+        assistant.languageModel.reply({
+          calls: [{ tool: 'get_inep_criterion', ...indicator }],
+        });
+
+        await expect(execute(ABOUT_TCC)).rejects.toMatchObject({
+          reason: 'invalidJson',
+        });
+      },
+    );
+
+    it('ATOL-13 asks for one rewrite of a text that gives a verdict', async () => {
+      const claim = 'Sim, o TCC atende ao critério, com 16 defesas em 2024.';
+      assistant.languageModel.reply(CRITERION_PLAN, claim, SAFE_TEXT);
+
+      const { answer, writingFailure } = await execute(ABOUT_TCC);
+
+      const rewrite = assistant.languageModel.writings[1];
+      expect(rewrite.user).toContain('Rewrite the draft');
+      expect(rewrite.user).toContain('o TCC atende ao critério');
+      expect(writingFailure).toBeNull();
+      expect(answer.text).toBe(
+        'Com base nos dados do sistema, podemos inferir que em 2024 houve 16 defesas, e faltam dados sobre manuais.',
+      );
+    });
+
+    it('ATOL-13 drops the text when the rewrite still gives a verdict', async () => {
+      const claim = 'O TCC atende ao critério.';
+      assistant.languageModel.reply(CRITERION_PLAN, claim, claim);
+
+      const { answer, writingFailure } = await execute(ABOUT_TCC);
+
+      expect(assistant.languageModel.writings).toHaveLength(2);
+      expect(writingFailure).toBe('rejected');
+      expect(answer.text).toBeNull();
+      expect(answer.consultedData).toHaveLength(2);
+    });
+
+    it('ATOL-13 checks the numbers of the rewrite too', async () => {
+      assistant.languageModel.reply(
+        CRITERION_PLAN,
+        'O TCC atende ao critério.',
+        'Houve 99 defesas.',
+        { calculations: [] },
+      );
+
+      expect((await execute(ABOUT_TCC)).writingFailure).toBe('rejected');
+    });
+
+    it('ATOL-13 checks the claim even when the model consulted no criterion', async () => {
+      assistant.languageModel.reply(PLAN, 'O TCC atende bem.', SAFE_TEXT);
+
+      await execute(ABOUT_TCC);
+
+      expect(assistant.languageModel.writings).toHaveLength(2);
+    });
+
+    it('ATOL-13 lets a question about something else be answered with yes', async () => {
+      assistant.languageModel.reply(PLAN, 'Sim, houve 16 defesas em 2024.');
+
+      expect((await execute('Houve defesas em 2024?')).writingFailure).toBeNull();
+      expect(assistant.languageModel.writings).toHaveLength(1);
+    });
+  });
 });

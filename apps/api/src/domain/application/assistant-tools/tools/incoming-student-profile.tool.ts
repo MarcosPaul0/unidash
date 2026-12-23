@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { StudentIncomingData } from '@/domain/entities/student-incoming-data';
 import { StudentIncomingDataRepository } from '../../repositories/student-incoming-data-repository';
-import type { FieldValue } from '../assistant-tool';
+import type { FieldValue, ToolResult } from '../assistant-tool';
 import { CategoryTool } from './category-tool';
 import { countFields, type FieldNames } from './fields';
 
@@ -33,6 +33,18 @@ export class IncomingStudentProfileTool extends CategoryTool<StudentIncomingData
 
   protected load(courseId: string) {
     return this.repository.findForIndicators(courseId);
+  }
+
+  protected complete(result: ToolResult): ToolResult {
+    return result.records.length === 0
+      ? result
+      : {
+          ...result,
+          limitations: [
+            ...result.limitations,
+            'Nem todo ingressante responde ao questionário.',
+          ],
+        };
   }
 
   protected valuesOf(answers: StudentIncomingData[]): FieldValue[] {

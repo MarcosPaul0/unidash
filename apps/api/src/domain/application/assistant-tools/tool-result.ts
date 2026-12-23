@@ -15,7 +15,21 @@ export function toModelJson({
   periodValues,
   isFallback,
   omittedYears,
+  criterion,
 }: ToolResult) {
+  if (criterion) {
+    return JSON.stringify({
+      tool,
+      category,
+      indicator: criterion.indicator,
+      subject: criterion.subject,
+      criterion: criterion.text,
+      systemHasNoDataAbout: criterion.requirements
+        .filter(({ supportedBy }) => !supportedBy)
+        .map(({ textInEnglish }) => textInEnglish),
+    });
+  }
+
   return JSON.stringify({
     tool,
     category,
@@ -60,26 +74,36 @@ function toModelFields(values: FieldValue[]) {
 }
 
 /** O mesmo resultado como a tela o mostra. */
-export function toConsultedData({
-  tool,
-  label,
-  records,
-  periodValues,
-}: ToolResult): ConsultedData[] {
+export function toConsultedData(result: ToolResult): ConsultedData[] {
+  return periodsOf(result).map(({ id, label, values }) => ({
+    label: result.label,
+    period: label,
+    values: values.map((field) => ({
+      id: valueId(result.tool, id, field),
+      label: field.label,
+      value: formatValue(field),
+    })),
+  }));
+}
+
+/** Cada campo com o id que a tela usa. */
+export function valuesWithIds(result: ToolResult) {
+  return periodsOf(result).flatMap(({ id, values }) =>
+    values.map((field) => ({ id: valueId(result.tool, id, field), field })),
+  );
+}
+
+function periodsOf({ records, periodValues }: ToolResult) {
   return [
     ...records.map((record) => ({
-      label,
-      period: periodLabel(record),
-      values: record.values.map((field) =>
-        toConsultedValue(field, valueId(tool, periodId(record), field)),
-      ),
+      id: periodId(record),
+      label: periodLabel(record),
+      values: record.values,
     })),
     ...periodValues.map(({ period, periodLabel, values }) => ({
-      label,
-      period: periodLabel,
-      values: values.map((field) =>
-        toConsultedValue(field, valueId(tool, period, field)),
-      ),
+      id: period,
+      label: periodLabel,
+      values,
     })),
   ];
 }
@@ -112,10 +136,6 @@ function valueId(
   { id, group, name }: FieldValue,
 ) {
   return id ?? [tool, period, group, name].filter(Boolean).join(':');
-}
-
-function toConsultedValue(field: FieldValue, id: string) {
-  return { id, label: field.label, value: formatValue(field) };
 }
 
 function periodId({ year, semester }: CategoryRecord) {

@@ -1,3 +1,5 @@
+import type { AssistantRequirementStatus } from '@repo/shared';
+
 export interface ConsultedValue {
   id: string;
   label: string;
@@ -11,11 +13,20 @@ export interface ConsultedData {
   values: ConsultedValue[];
 }
 
+export interface AssistantRequirement {
+  text: string;
+  /** noEvidence: há registros, mas todos valem zero. */
+  status: AssistantRequirementStatus;
+  valueIds: string[];
+}
+
 export interface AssistantAnswer {
   status: 'answered' | 'inconclusive' | 'individual';
   /** null quando o modelo falhou ou o texto dele foi reprovado. */
   text: string | null;
   consultedData: ConsultedData[];
+  /** Só quando um critério do INEP foi consultado. */
+  requirements: AssistantRequirement[];
   limitations: string[];
   /** Só quando nenhuma tool serve à pergunta: o que o assistente conhece. */
   availableCategories: string[];

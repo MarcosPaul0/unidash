@@ -114,7 +114,9 @@ describe('Assistant tools (E2E)', () => {
 
   test('ATOL-03, ATOL-07 and ATOL-08 every tool reads its own course from the database', async () => {
     const courseIds = [await createCourse(11), await createCourse(22)];
-    const { tools } = app.get(AssistantToolCatalog, { strict: false });
+    const tools = app
+      .get(AssistantToolCatalog, { strict: false })
+      .tools.filter(({ indicators }) => !indicators);
 
     const read = async (courseId: string) =>
       Object.fromEntries(

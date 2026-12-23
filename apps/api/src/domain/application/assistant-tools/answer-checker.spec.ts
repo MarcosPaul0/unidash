@@ -33,7 +33,12 @@ const check = (
     askedYears = [] as number[],
     calculations = [] as Calculation[],
   } = {},
-) => checkAnswer(text, { results, askedYears, calculations });
+) => checkAnswer(text, {
+    results,
+    askedYears,
+    calculations,
+    isAboutCriterion: false,
+  });
 
 describe('Answer checker', () => {
   it.each([
@@ -52,6 +57,7 @@ describe('Answer checker', () => {
       isEmpty: false,
       unknownNumbers: [],
       unverifiableQuantity: false,
+      claimsVerdict: false,
     });
   });
 
@@ -171,5 +177,24 @@ describe('Answer checker', () => {
         results,
       ),
     ).toEqual([]);
+  });
+
+  it('ATOL-11 tells the code of an indicator from a quantity', () => {
+    const criterion = {
+      indicator: '1.7',
+      subject: 'internship',
+      text: 'At least 5 teachers.',
+      relatedTools: [],
+      requirements: [],
+    };
+    const results = [RESULT, { ...RESULT, records: [], criterion }];
+
+    expect(
+      check('no indicador 1.7, com 5 docentes, 6', { results }).unknownNumbers,
+    ).toEqual([]);
+    expect(check('há 1.7 estágios', { results }).unknownNumbers).toEqual([
+      '1.7',
+    ]);
+    expect(check('o indicador 1.7').unknownNumbers).toEqual(['1.7']);
   });
 });

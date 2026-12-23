@@ -9,6 +9,7 @@ import { DeparturesTool } from '@/domain/application/assistant-tools/tools/depar
 import { RegistrationLocksTool } from '@/domain/application/assistant-tools/tools/registration-locks.tool';
 import { AdmissionsTool } from '@/domain/application/assistant-tools/tools/admissions.tool';
 import { CompletionWorkTool } from '@/domain/application/assistant-tools/tools/completion-work.tool';
+import { InepCriterionTool } from '@/domain/application/assistant-tools/tools/inep-criterion.tool';
 import { InternshipsTool } from '@/domain/application/assistant-tools/tools/internships.tool';
 import { StudentActivitiesTool } from '@/domain/application/assistant-tools/tools/student-activities.tool';
 import { CoordinationTool } from '@/domain/application/assistant-tools/tools/coordination.tool';
@@ -64,6 +65,7 @@ const TOOLS = [
   TeacherProjectsTool,
   TeacherWorkloadTool,
   IncomingStudentProfileTool,
+  InepCriterionTool,
 ];
 
 @Module({

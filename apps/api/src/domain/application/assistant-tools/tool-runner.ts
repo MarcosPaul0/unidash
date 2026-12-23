@@ -29,26 +29,50 @@ export class ToolRunner {
     const askedYears = extractAskedYears(question, currentYear);
     const citesSemester = SEMESTER.test(question);
 
+    const period = {
+      courseId,
+      groupBy: citesSemester ? ('semester' as const) : ('year' as const),
+      currentYear,
+    };
+
+    const criteria = await Promise.all(
+      this.catalog.tools
+        .filter(({ indicators }) => indicators)
+        .flatMap((tool) => {
+          const indicators = calls
+            .filter((call) => call.tool === tool.name)
+            .map(({ indicator }) => indicator);
+
+          return [...new Set(indicators)].map((indicator) =>
+            tool.run({ ...period, filters: {}, indicator }),
+          );
+        }),
+    );
+    // O critério só diz algo com os dados que apoiam as exigências dele.
+    const relatedCalls = criteria
+      .flatMap(({ criterion }) => criterion?.relatedTools ?? [])
+      .filter((name) => !calls.some(({ tool }) => tool === name))
+      .map((tool): PlannedCall => ({ tool }));
+
     const results = await Promise.all(
       this.catalog.tools.flatMap((tool) => {
-        const filters = calls
+        if (tool.indicators) {
+          return [];
+        }
+
+        const filters = [...calls, ...relatedCalls]
           .filter((call) => call.tool === tool.name)
           .map((call) => supportedFilters(call, askedYears, citesSemester));
 
         return filters.length > 0
           ? [
-              tool.run({
-                courseId,
-                filters: filters.reduce(mergeFilters),
-                groupBy: citesSemester ? 'semester' : 'year',
-                currentYear,
-              }),
+              tool.run({ ...period, filters: filters.reduce(mergeFilters) }),
             ]
           : [];
       }),
     );
 
-    return limitLength(results);
+    return limitLength([...criteria, ...results]);
   }
 }
 

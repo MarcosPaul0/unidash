@@ -20,7 +20,6 @@ const CONCEPT_CUTS = [
 const LOWEST_CONCEPT = 1;
 
 export const CONCEPT_ID = 'get_teacher_productions:concept';
-export const REACHED_CUT_FIELD = 'teachersAtTheGradeCut';
 
 type Production = TeacherTechnicalScientificProductionsData;
 
@@ -116,7 +115,7 @@ export class TeacherProductionsTool extends CategoryTool<Production> {
       concept,
       periodValues: [
         {
-          period: `${windowYears[0]} to ${currentYear}, the window of INEP indicator 2.16`,
+          period: `${windowYears[0]} to ${currentYear}, the 3-year window of INEP indicator 2.16`,
           periodLabel: `${windowYears[0]} a ${currentYear}`,
           notes: [
             ...(concept.isMinimum
@@ -146,7 +145,7 @@ export class TeacherProductionsTool extends CategoryTool<Production> {
             },
             // Sem metade dos docentes num corte, zero: não apoia a exigência.
             {
-              name: REACHED_CUT_FIELD,
+              name: 'teachersAtTheGradeCut',
               label: `Docentes no corte do conceito (${reached?.productions ?? 1} ou mais produções)`,
               value: reached ? teachersWithAtLeast(reached.productions) : 0,
             },
