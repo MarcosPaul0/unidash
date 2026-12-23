@@ -66,8 +66,7 @@ export function AssistantChat({ assistant }: AssistantChatProps) {
 
           <Button
             type="submit"
-            size="sm"
-            className="self-end"
+            className="self-end px-4 py-2"
             aria-label="Perguntar"
             isLoading={assistant.isSubmitting}
             disabled={isDisabled}
