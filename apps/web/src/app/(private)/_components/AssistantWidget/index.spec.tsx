@@ -5,6 +5,13 @@ import {
   CourseAssistantEvent,
 } from "@repo/shared/responses/courseAssistant.response";
 import { ApiResponseError } from "@unidash/api/errors/apiResponse.error";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@unidash/components/Dialog";
 import { apiClient } from "@unidash/lib/apiClient";
 import { HttpStatus } from "@unidash/lib/baseApiClient";
 import { useAuthStore } from "@unidash/store/auth.store";
@@ -421,6 +428,33 @@ describe("assistant widget", () => {
 
     expect(onClick).toHaveBeenCalledOnce();
     expect(outside).toHaveFocus();
+    expect(chat()).toBeInTheDocument();
+  });
+
+  it("ASWG-09 stays behind a system dialog, which takes Esc and the clicks for itself", async () => {
+    render(
+      <Dialog>
+        <DialogTrigger>Excluir</DialogTrigger>
+        <DialogContent>
+          <DialogTitle>Excluir docente</DialogTitle>
+          <DialogDescription>Não pode ser desfeito</DialogDescription>
+        </DialogContent>
+      </Dialog>
+    );
+    await openAssistant();
+    const button = widgetButton();
+    const popover = chat()!;
+    await userEvent.click(screen.getByRole("button", { name: "Excluir" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Excluir docente" });
+    const layer = (element: Element) => Number(/(?:^|\s)z-(\d+)/.exec(element.className)![1]);
+    expect(layer(button)).toBeLessThan(layer(dialog));
+    expect(layer(popover)).toBeLessThan(layer(dialog));
+    expect(popover).toHaveStyle({ pointerEvents: "none" });
+
+    await userEvent.keyboard("{Escape}");
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
     expect(chat()).toBeInTheDocument();
   });
 
