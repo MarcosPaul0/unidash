@@ -5,12 +5,17 @@ import {
   LanguageModel,
   LanguageModelError,
   LanguageModelRequest,
+  TextRequest,
 } from '@/domain/application/language-model/language-model';
 import { EnvService } from '../env/env.service';
+
+/** Cabe os dados consultados, as regras, o raciocínio e a resposta. */
+const CONTEXT_TOKENS = 8192;
 
 interface OllamaLine {
   message?: { content?: string };
   done?: boolean;
+  done_reason?: string;
   error?: string;
 }
 
@@ -19,32 +24,13 @@ export class OllamaLanguageModel implements LanguageModel {
   constructor(private envService: EnvService) {}
 
   async generate({
-    system,
-    user,
     schema,
-    signal,
-    onPartial,
+    ...request
   }: LanguageModelRequest): Promise<unknown> {
-    let content = '';
-
-    for await (const piece of this.chat(
-      {
-        model: this.envService.get('LLM_MODEL'),
-        stream: onPartial !== undefined,
-        think: false,
-        format: schema,
-        keep_alive: '30m',
-        options: { temperature: 0, num_ctx: 4096, num_predict: 300 },
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-      },
-      signal,
-    )) {
-      content += piece;
-      onPartial?.(content);
-    }
+    const { content } = await this.complete(request, 300, {
+      think: false,
+      format: schema,
+    });
 
     try {
       return JSON.parse(content);
@@ -53,11 +39,58 @@ export class OllamaLanguageModel implements LanguageModel {
     }
   }
 
+  async write(request: TextRequest): Promise<string> {
+    const { content, isCut } = await this.complete(request, 2000, {
+      think: true,
+    });
+
+    if (isCut) {
+      throw new LanguageModelError('invalidJson');
+    }
+
+    return content;
+  }
+
+  private async complete(
+    { system, user, signal, onPartial }: TextRequest,
+    maxTokens: number,
+    mode: { think: boolean; format?: object },
+  ) {
+    let content = '';
+    let isCut = false;
+
+    for await (const { message, done_reason } of this.chat(
+      {
+        model: this.envService.get('LLM_MODEL'),
+        stream: onPartial !== undefined,
+        ...mode,
+        keep_alive: '30m',
+        options: {
+          temperature: 0,
+          num_ctx: CONTEXT_TOKENS,
+          num_predict: maxTokens,
+        },
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+      },
+      signal,
+    )) {
+      // O raciocínio vem em message.thinking e não sai daqui.
+      content += message?.content ?? '';
+      isCut = done_reason === 'length';
+      onPartial?.(content);
+    }
+
+    return { content, isCut };
+  }
+
   /** Os pedaços do texto do modelo. Só falhas do Ollama viram LanguageModelError. */
   private async *chat(
     body: object,
     signal: AbortSignal,
-  ): AsyncGenerator<string> {
+  ): AsyncGenerator<OllamaLine> {
     let isDone = false;
 
     try {
@@ -69,14 +102,14 @@ export class OllamaLanguageModel implements LanguageModel {
       }
 
       for await (const line of linesOf(response)) {
-        const { message, done, error } = JSON.parse(line) as OllamaLine;
+        const piece = JSON.parse(line) as OllamaLine;
 
-        if (error !== undefined) {
+        if (piece.error !== undefined) {
           throw new Error('Ollama: erro no meio da resposta');
         }
 
-        isDone = done !== false;
-        yield message?.content ?? '';
+        isDone = piece.done !== false;
+        yield piece;
       }
 
       if (!isDone) {

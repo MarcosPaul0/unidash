@@ -1,6 +1,7 @@
 import {
   LanguageModel,
   LanguageModelRequest,
+  TextRequest,
 } from '@/domain/application/language-model/language-model';
 
 type Reply = unknown | ((request: LanguageModelRequest) => unknown);
@@ -21,6 +22,7 @@ export function writtenSlowly(answer: { texto: string; fatos: string[] }) {
 /** Devolve as respostas na ordem em que foram enfileiradas. */
 export class FakeLanguageModel implements LanguageModel {
   public requests: LanguageModelRequest[] = [];
+  public writings: TextRequest[] = [];
   private replies: Reply[] = [];
 
   reply(...replies: Reply[]) {
@@ -30,6 +32,16 @@ export class FakeLanguageModel implements LanguageModel {
   async generate(request: LanguageModelRequest): Promise<unknown> {
     this.requests.push(request);
 
+    return this.next(request);
+  }
+
+  async write(request: TextRequest): Promise<string> {
+    this.writings.push(request);
+
+    return (await this.next(request)) as string;
+  }
+
+  private async next(request: TextRequest): Promise<unknown> {
     if (this.replies.length === 0) {
       throw new Error('FakeLanguageModel: resposta não enfileirada');
     }
@@ -40,6 +52,6 @@ export class FakeLanguageModel implements LanguageModel {
       throw reply;
     }
 
-    return typeof reply === 'function' ? reply(request) : reply;
+    return typeof reply === 'function' ? reply(request as LanguageModelRequest) : reply;
   }
 }

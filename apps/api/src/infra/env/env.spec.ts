@@ -37,6 +37,10 @@ describe('Env', () => {
     });
   });
 
+  it('ATOL-21 uses gemma4 when no model is configured', () => {
+    expect(envSchema.parse(REQUIRED).LLM_MODEL).toBe('gemma4:e2b-it-qat');
+  });
+
   it('ASTR-02 waits 120 seconds when no limit is configured', () => {
     expect(envSchema.parse(REQUIRED).LLM_TIMEOUT_SECONDS).toBe(120);
   });

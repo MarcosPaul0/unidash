@@ -119,6 +119,46 @@ describe('Language model strategy', () => {
     ).rejects.toMatchObject({ reason: 'timeout' });
   });
 
+  describe('writing', () => {
+    const write = async () =>
+      (await ollama()).write({
+        system: 'sistema',
+        user: 'pergunta',
+        signal: AbortSignal.timeout(5000),
+      });
+
+    it('ATOL-21 reasons with 8192 tokens and returns only the final text', async () => {
+      respond.body = JSON.stringify({
+        message: { content: 'Houve 16 defesas.', thinking: 'Let me see...' },
+        done: true,
+        done_reason: 'stop',
+      });
+
+      expect(await write()).toBe('Houve 16 defesas.');
+      expect(received[0].body).toMatchObject({
+        think: true,
+        options: { num_ctx: 8192 },
+      });
+      expect(received[0].body).not.toHaveProperty('format');
+    });
+
+    it('ATOL-21 keeps the same context to choose the tools, so the model is not reloaded', async () => {
+      await ask(await ollama());
+
+      expect(received[0].body).toMatchObject({ options: { num_ctx: 8192 } });
+    });
+
+    it('ATOL-19 fails when the text was cut by the token limit', async () => {
+      respond.body = JSON.stringify({
+        message: { content: 'Houve 1' },
+        done: true,
+        done_reason: 'length',
+      });
+
+      await expect(write()).rejects.toMatchObject({ reason: 'invalidJson' });
+    });
+  });
+
   describe('streaming', () => {
     const line = (content: string, done = false) =>
       `${JSON.stringify({ message: { content }, done })}\n`;
