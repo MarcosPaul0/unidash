@@ -6,9 +6,13 @@ import { CourseDepartureDataRepository } from '../../repositories/course-departu
 import { CourseActiveStudentsDataRepository } from '../../repositories/course-active-students-data-repository';
 import { CourseRegistrationLockDataRepository } from '../../repositories/course-registration-lock-data-repository';
 import type { TopicFact, TopicRequirement } from '../assistant-topic';
-import { latestActiveStudents } from './active-students';
+import {
+  askedIngressFacts,
+  ingressFacts,
+  latestActiveStudents,
+} from './active-students';
 import { sumOf, yearFact } from './topic-facts';
-import { YearlyTopic } from './yearly-topic';
+import { type ExtraFactsContext, YearlyTopic } from './yearly-topic';
 
 type Sources = {
   departures: CourseDepartureData[];
@@ -22,7 +26,7 @@ export class DeparturesTopic extends YearlyTopic<Sources> {
   readonly label = 'Evasão e formados';
   readonly indicator = null;
   readonly description =
-    'evasão, abandono do curso, formados, alunos ativos, trancamentos';
+    'evasão, abandono do curso, formados, alunos ativos e seu ano de ingresso, aluno ativo mais antigo, trancamentos';
   readonly criterion = null;
   protected readonly requirements: TopicRequirement[] = [];
 
@@ -50,7 +54,8 @@ export class DeparturesTopic extends YearlyTopic<Sources> {
   ): TopicFact[] {
     const facts: TopicFact[] = [];
     const exits = sumOf(departures, (data) => data.dropoutTotal);
-    const actives = latestActiveStudents(activeStudents)?.total;
+    const latest = latestActiveStudents(activeStudents);
+    const actives = latest?.total;
 
     if (departures.length > 0) {
       const completed = sumOf(departures, (data) => data.completed);
@@ -84,7 +89,7 @@ export class DeparturesTopic extends YearlyTopic<Sources> {
       );
     }
 
-    if (actives !== undefined) {
+    if (latest && actives !== undefined) {
       facts.push(
         yearFact(
           'actives',
@@ -92,6 +97,7 @@ export class DeparturesTopic extends YearlyTopic<Sources> {
           actives,
           `Em ${year} havia ${actives} alunos ativos`,
         ),
+        ...ingressFacts(latest),
       );
     }
 
@@ -118,5 +124,17 @@ export class DeparturesTopic extends YearlyTopic<Sources> {
     }
 
     return facts;
+  }
+
+  protected async extraFacts({
+    request: { courseId, askedYears },
+  }: ExtraFactsContext<Sources>): Promise<TopicFact[]> {
+    // Todos os registros: o ano citado pode ser só o de ingresso.
+    const records =
+      askedYears.length > 0
+        ? await this.activeStudentsRepository.findForIndicators(courseId)
+        : [];
+
+    return askedIngressFacts(records, askedYears);
   }
 }

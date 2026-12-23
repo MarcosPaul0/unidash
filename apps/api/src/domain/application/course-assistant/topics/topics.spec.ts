@@ -333,10 +333,98 @@ describe('Assistant topics', () => {
       'Em 2024 houve 31 saídas sem conclusão, somando abandonos, desistências e remoções',
       'Em 2024 a taxa de evasão foi de 14%',
       'Em 2024 havia 217 alunos ativos',
+      'Os alunos ativos mais antigos em 2024 ingressaram em 2023, 1 ano antes de 2024 (10 alunos)',
+      'Dos alunos ativos em 2024, 207 ingressaram em 2024 e 10 ingressaram em 2023',
       'Em 2024 houve 21 trancamentos de matrícula',
       'Em 2023 houve 7 formados',
       'Em 2023 houve 31 saídas sem conclusão, somando abandonos, desistências e remoções',
     ]);
+  });
+
+  it('ASST-28 tells the oldest entry year among the active students and how long ago it was', async () => {
+    const byIngress = (students: Record<number, number>) =>
+      Object.entries(students).map(([ingressYear, numberOfStudents]) =>
+        ActiveStudentsByIngress.create({
+          ingressYear: Number(ingressYear),
+          numberOfStudents,
+        }),
+      );
+    assistant.repositories.activeStudents.courseActiveStudentsData.push(
+      makeCourseActiveStudentsData({
+        courseId,
+        year: 2025,
+        semester: 'first',
+        activeStudentsByIngress: byIngress({ 2015: 0, 2016: 1, 2024: 42, 2025: 35 }),
+      }),
+      makeCourseActiveStudentsData({
+        courseId,
+        year: 2024,
+        semester: 'first',
+        activeStudentsByIngress: byIngress({ 2024: 38 }),
+      }),
+      makeCourseActiveStudentsData({
+        courseId,
+        year: 2023,
+        semester: 'first',
+        activeStudentsByIngress: byIngress({ 2023: 0 }),
+      }),
+    );
+
+    expect((await collect('evasao_formados')).texts).toEqual([
+      'Em 2025 havia 78 alunos ativos',
+      'Os alunos ativos mais antigos em 2025 ingressaram em 2016, 9 anos antes de 2025 (1 aluno)',
+      'Dos alunos ativos em 2025, 35 ingressaram em 2025, 42 ingressaram em 2024 e 1 ingressou em 2016',
+      'Em 2024 havia 38 alunos ativos',
+      'Os alunos ativos mais antigos em 2024 ingressaram em 2024, no mesmo ano (38 alunos)',
+      'Dos alunos ativos em 2024, 38 ingressaram em 2024',
+      'Em 2023 havia 0 alunos ativos',
+    ]);
+  });
+
+  it.each([
+    ['with the year of the count', [2022, 2025], 2025, 7],
+    ['with an older count', [2022, 2024], 2024, 9],
+    ['alone, counting in the latest record', [2022], 2025, 7],
+  ])('ASST-28 answers about an entry year asked %s', async (_, askedYears, year, total) => {
+    assistant.repositories.activeStudents.courseActiveStudentsData.push(
+      ...[
+        { year: 2025, numberOfStudents: 7 },
+        { year: 2024, numberOfStudents: 9 },
+      ].map((data) =>
+        makeCourseActiveStudentsData({
+          courseId,
+          year: data.year,
+          semester: 'first',
+          activeStudentsByIngress: [
+            ActiveStudentsByIngress.create({ ingressYear: 2021, numberOfStudents: 1 }),
+            ActiveStudentsByIngress.create({
+              ingressYear: 2022,
+              numberOfStudents: data.numberOfStudents,
+            }),
+          ],
+        }),
+      ),
+    );
+
+    const { facts } = await collect('evasao_formados', askedYears);
+
+    expect(facts.filter(({ kind }) => kind === 'askedIngress')).toEqual([
+      expect.objectContaining({
+        id: 'askedIngress_2022',
+        period: String(year),
+        text: `${total} alunos que ingressaram em 2022 estavam ativos em ${year}`,
+      }),
+    ]);
+  });
+
+  it('ASST-28 does not take the year of the count for an entry year', async () => {
+    assistant.repositories.activeStudents.courseActiveStudentsData.push(
+      activeStudents(2024, 'first', 217),
+    );
+
+    const { facts } = await collect('evasao_formados', [2024]);
+
+    expect(facts.map(({ kind }) => kind)).not.toContain('askedIngress');
   });
 
   it('ASST-20 describes the incoming students', async () => {
