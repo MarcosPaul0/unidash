@@ -519,6 +519,26 @@ describe("assistant widget", () => {
     expect(field()).toHaveValue("");
   });
 
+  it("ASWG-11 keeps sending blocked by the new course's question when the old one ends late", async () => {
+    const old = Promise.withResolvers<void>();
+    vi.spyOn(apiClient, "postStream").mockReturnValue(old.promise);
+    await openAssistant();
+    await ask();
+    act(() => useCourseStore.getState().setActiveCourse(makeCourse({ id: "course-2" })));
+    expect(sendButton()).toBeEnabled();
+    const stream = mockStream();
+    await ask("E o colegiado?");
+
+    await act(async () => old.reject(new Error("late")));
+
+    expect(sendButton()).toBeDisabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await stream.send({ type: "answer", answer: ANSWER });
+    await stream.end();
+    expect(sendButton()).toBeEnabled();
+  });
+
   it("ASWG-12 lists the questions in order, above the field", async () => {
     mockAnswer();
     await openAssistant();

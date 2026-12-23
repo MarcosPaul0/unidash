@@ -27,6 +27,8 @@ export function useCourseAssistant(courseId?: string) {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  // O isSubmitting do formulário não serve: ele acaba com qualquer envio, até o cancelado.
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const pendingRequest = useRef<AbortController>(null);
 
   const formMethods = useForm<AskCourseAssistantDto>({
@@ -34,17 +36,13 @@ export function useCourseAssistant(courseId?: string) {
     defaultValues: { question: "" },
   });
 
-  const {
-    handleSubmit,
-    setValue,
-    reset,
-    formState: { isSubmitting },
-  } = formMethods;
+  const { handleSubmit, setValue, reset } = formMethods;
 
   // As respostas são de um curso só: ao trocar ou sair, a conversa acaba.
   useEffect(
     () => () => {
       pendingRequest.current?.abort();
+      setIsSubmitting(false);
       setExchanges([]);
       setErrorMessage(null);
       setAnnouncement("");
@@ -58,6 +56,7 @@ export function useCourseAssistant(courseId?: string) {
       return;
     }
 
+    setIsSubmitting(true);
     setErrorMessage(null);
     setAnnouncement("");
 
@@ -106,6 +105,10 @@ export function useCourseAssistant(courseId?: string) {
         errorMap: COURSE_ASSISTANT_ERROR_MESSAGES,
         onError: ({ message }) => setErrorMessage(message),
       });
+    } finally {
+      if (!signal.aborted) {
+        setIsSubmitting(false);
+      }
     }
   });
 
