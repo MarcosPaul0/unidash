@@ -34,11 +34,13 @@ export class TeacherWorkloadTool extends CategoryTool<CourseTeacherWorkloadData>
       },
       {
         name: 'teachers_docentes',
+        isNotAdditive: true,
         label: 'Docentes com carga horária',
         value: teachers,
       },
       {
         name: 'averageHoursPerTeacher',
+        isNotAdditive: true,
         label: 'Média por docente',
         value: ratio(hours, teachers),
         unit: 'horas',

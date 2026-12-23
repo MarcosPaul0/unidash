@@ -3,6 +3,7 @@ import { makeCourseQuestionAnswerer } from 'test/course-assistant/make-course-qu
 import { makeCourseCompletionWorkData } from 'test/factories/make-course-completion-work-data';
 import { makeTeacher } from 'test/factories/make-teacher';
 import { makeTeacherCourse } from 'test/factories/make-teacher-course';
+import { makeTeacherTechnicalScientificProductionsData } from 'test/factories/make-teacher-technical-scientific-productions-data';
 import type { AssistantProgress } from '../../assistant-tools/assistant-answer';
 import { LanguageModelError } from '../../language-model/language-model';
 import { AssistantUnavailableError } from '../errors/assistant-unavailable-error';
@@ -85,14 +86,30 @@ describe('Answer course question', () => {
     expect(progress[0].answer.consultedData).toHaveLength(2);
   });
 
-  it('ATOL-01 does not write the opening twice when the model repeats it', async () => {
-    assistant.languageModel.reply(
-      PLAN,
-      'Com base nos dados do sistema, podemos inferir que houve 16 defesas em 2024.',
-    );
+  it.each([
+    'Com base nos dados do sistema, podemos inferir que houve 16 defesas em 2024.',
+    'Com base nos dados do sistema, houve 16 defesas em 2024.',
+    'Podemos inferir que houve 16 defesas em 2024.',
+    'Houve 16 defesas em 2024.',
+  ])('ATOL-01 writes the opening once when the model writes "%s"', async (text) => {
+    assistant.languageModel.reply(PLAN, text);
 
     expect((await assistant.ask(QUESTION)).text).toBe(
       'Com base nos dados do sistema, podemos inferir que houve 16 defesas em 2024.',
+    );
+  });
+
+  it.each([
+    ['Com base nos dados de 2024, houve 16 defesas.', 'em 2024, houve 16 defesas.'],
+    [
+      'Com base nos dados de 2023 a 2024, houve 14 e 16 defesas.',
+      'de 2023 a 2024, houve 14 e 16 defesas.',
+    ],
+  ])('ATOL-01 keeps the year of the opening "%s"', async (text, ending) => {
+    assistant.languageModel.reply(PLAN, text);
+
+    expect((await assistant.ask(QUESTION)).text).toBe(
+      `Com base nos dados do sistema, podemos inferir que ${ending}`,
     );
   });
 
@@ -189,10 +206,10 @@ describe('Answer course question', () => {
   it('ATOL-11 asks the model for the calculation and redoes it', async () => {
     assistant.languageModel.reply(
       PLAN,
-      'Foram 30 defesas em 2023 e 2024, 14,3% a mais no último ano.',
+      'Houve 2 defesas a mais em 2024, um aumento de 14,3%.',
       {
         calculations: [
-          { operation: 'sum', values: [14, 16] },
+          { operation: 'difference', values: [16, 14] },
           { operation: 'percentage_change', values: [14, 16] },
           { operation: 'sum', values: [9, 9] },
         ],
@@ -202,15 +219,15 @@ describe('Answer course question', () => {
     const { answer, writingFailure } = await execute();
 
     const request = assistant.languageModel.requests[1];
-    expect(request.user).toContain('Numbers not in the data: 30, 14,3');
+    expect(request.user).toContain('Numbers not in the data: 2, 14,3');
     expect(request.user).toContain('"tccDefenses_defesas":16');
     expect(writingFailure).toBeNull();
-    expect(answer.text).toContain('foram 30 defesas');
+    expect(answer.text).toContain('houve 2 defesas a mais');
     expect(answer.consultedData.at(-1)).toEqual({
       label: 'Cálculos',
       period: 'Com os dados consultados',
       values: [
-        { id: 'calculate:1', label: '14 + 16', value: '30' },
+        { id: 'calculate:1', label: '16 − 14', value: '2' },
         {
           id: 'calculate:2',
           label: '(16 − 14) ÷ 14 × 100',
@@ -300,12 +317,12 @@ describe('Answer course question', () => {
     ['fails', [new LanguageModelError('unavailable')], 'unavailable'],
     [
       'fails in the calculation',
-      ['Foram 30 defesas.', new LanguageModelError('unavailable')],
+      ['Foram 31 defesas.', new LanguageModelError('unavailable')],
       'unavailable',
     ],
     [
       'gives a calculation of another shape',
-      ['Foram 30 defesas.', { sum: 30 }],
+      ['Foram 31 defesas.', { sum: 31 }],
       'invalidJson',
     ],
   ])(
@@ -461,6 +478,35 @@ describe('Answer course question', () => {
       expect(answer.text).toBe(
         'Com base nos dados do sistema, podemos inferir que em 2024 houve 16 defesas, e faltam dados sobre manuais.',
       );
+    });
+
+    it('ATOL-13 tells the rewrite which grade was calculated', async () => {
+      const teacher = makeTeacherCourse({ courseId: assistant.courseId });
+      const year = new Date().getFullYear();
+      assistant.repositories.teacherCourses.teacherCourses.push(teacher);
+      assistant.repositories.productions.teacherTechnicalScientificProductionsData.push(
+        makeTeacherTechnicalScientificProductionsData({
+          teacherId: teacher.teacherId,
+          year,
+          periodicals: 9,
+          congress: 0,
+          booksChapter: 0,
+          programs: 0,
+          abstracts: 0,
+        }),
+      );
+      assistant.languageModel.reply(
+        { calls: [{ tool: 'get_teacher_productions' }] },
+        'O conceito é 5.',
+        `O curso tem pelo menos o conceito 5 em ${year}.`,
+      );
+
+      const { answer } = await execute('Qual o conceito da produção docente?');
+
+      expect(assistant.languageModel.writings[1].user).toContain(
+        'must be written as "pelo menos o conceito 5"',
+      );
+      expect(answer.text).toContain('pelo menos o conceito 5');
     });
 
     it('ATOL-13 drops the text when the rewrite still gives a verdict', async () => {

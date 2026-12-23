@@ -51,16 +51,48 @@ export function checkAnswer(text: string, evidence: Evidence): AnswerCheck {
   };
 }
 
+/**
+ * Um número sem ano não se confere. Se o texto não cita ano e só um registro
+ * tem todos os números dele, o código diz de quando são os dados.
+ */
+export function nameMissingYear(text: string, results: ToolResult[]) {
+  const numbers = numbersIn(text).map(({ value }) => value);
+
+  if (numbers.length === 0 || /(?<!\d)(?:19|20)\d{2}(?!\d)/.test(text)) {
+    return text;
+  }
+
+  const sources = results
+    .flatMap(({ records }) => records)
+    .filter(({ values }) =>
+      numbers.every((number) => values.some(({ value }) => value === number)),
+    );
+
+  return sources.length === 1
+    ? `${text.replace(/(?<![.!?])$/, '.')} Os dados são de ${sources[0].year}.`
+    : text;
+}
+
 /** As contas que usam só valores dos resultados. */
 export function supportedCalculations(
   calculations: Calculation[],
   results: ToolResult[],
 ) {
-  const available = new Set(fieldsOf(results).map(({ value }) => value));
+  const fields = fieldsOf(results);
+  const available = new Set(fields.map(({ value }) => value));
+  const additive = new Set(
+    fields
+      .filter(({ isNotAdditive }) => !isNotAdditive)
+      .map(({ value }) => value),
+  );
 
   return calculations.filter(
     (calculation) =>
-      calculation.values.every((value) => available.has(value)) &&
+      calculation.values.every((value) =>
+        ['sum', 'average'].includes(calculation.operation)
+          ? additive.has(value)
+          : available.has(value),
+      ) &&
       calculate(calculation) !== null,
   );
 }

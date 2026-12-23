@@ -282,7 +282,7 @@ export const INEP_CRITERIA: Criterion[] = [
   {
     indicator: '2.16',
     subject: 'teacher productions (produção docente)',
-    text: 'Grade (conceito) 5: at least 50% of the teachers with 9 or more productions in the last 3 years. Grade 4: 7 or more. Grade 3: 4 or more. Grade 2: 1 or more. Otherwise, grade 1. The system calculates this grade: calculatedGrade_conceito.',
+    text: 'Grade (conceito) 5: at least 50% of the teachers with 9 or more productions in the last 3 years. Grade 4: 7 or more. Grade 3: 4 or more. Grade 2: 1 or more. Otherwise, grade 1. The system calculates this grade (calculatedGrade).',
     relatedTools: ['get_teacher_productions'],
     requirements: [
       {

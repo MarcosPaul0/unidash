@@ -35,6 +35,7 @@ export class AdmissionsTool extends CategoryTool<CourseStudentsData> {
         ? [
             {
               name: 'candidatesPerVacancy_inscritosPorVaga',
+              isNotAdditive: true,
               label: 'Inscritos por vaga',
               value: ratio(subscribers, vacancies),
             },

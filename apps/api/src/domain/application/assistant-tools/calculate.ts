@@ -40,7 +40,8 @@ function compute(operation: Calculation['operation'], values: number[]) {
     case 'ratio':
       return a / b;
     case 'percentage':
-      return (a / b) * 100;
+      // A parte não é maior que o todo: a base está errada.
+      return a > b ? null : (a / b) * 100;
     case 'percentage_change':
       return ((b - a) / a) * 100;
   }

@@ -1,4 +1,8 @@
-import { checkAnswer, supportedCalculations } from './answer-checker';
+import {
+  checkAnswer,
+  nameMissingYear,
+  supportedCalculations,
+} from './answer-checker';
 import type { ToolResult } from './assistant-tool';
 import type { Calculation } from './calculate';
 
@@ -154,10 +158,36 @@ describe('Answer checker', () => {
     ['a year', { operation: 'difference', values: [2025, 2023] }],
     ['a missing value', { operation: 'ratio', values: [6] }],
     ['no value', { operation: 'sum', values: [] }],
+    [
+      'a part larger than the whole',
+      { operation: 'percentage', values: [100, 6] },
+    ],
   ] as [string, Calculation][])(
     'ATOL-11 ignores a calculation with %s',
     (_, calculation) => {
       expect(supportedCalculations([calculation], [RESULT])).toEqual([]);
+    },
+  );
+
+  it.each(['sum', 'average'] as const)(
+    'ATOL-11 does not accept the %s of values that are already averages',
+    (operation) => {
+      const [record] = RESULT.records;
+      const values = [
+        { name: 'a', label: 'A', value: 135, isNotAdditive: true },
+        { name: 'b', label: 'B', value: 137, isNotAdditive: true },
+      ];
+      const results = [{ ...RESULT, records: [{ ...record, values }] }];
+
+      expect(
+        supportedCalculations([{ operation, values: [135, 137] }], results),
+      ).toEqual([]);
+      expect(
+        supportedCalculations(
+          [{ operation: 'difference', values: [137, 135] }],
+          results,
+        ),
+      ).toHaveLength(1);
     },
   );
 
@@ -196,5 +226,31 @@ describe('Answer checker', () => {
       '1.7',
     ]);
     expect(check('o indicador 1.7').unknownNumbers).toEqual(['1.7']);
+  });
+
+  describe('a text without a year', () => {
+    const [record] = RESULT.records;
+    const older = {
+      ...record,
+      year: 2023,
+      values: [{ name: 'few', label: 'Poucos', value: 6 }],
+    };
+    const results = [{ ...RESULT, records: [record, older] }];
+
+    it.each([
+      ['há 1.234 alunos.', 'há 1.234 alunos. Os dados são de 2025.'],
+      ['há 6 e 1234 alunos', 'há 6 e 1234 alunos. Os dados são de 2025.'],
+    ])('ATOL-17 names the only year that has the numbers of "%s"', (text, named) => {
+      expect(nameMissingYear(text, results)).toBe(named);
+    });
+
+    it.each([
+      ['two years have the number', 'há 6 alunos.'],
+      ['the text names a year', 'em 2025 há 1234 alunos.'],
+      ['the text has no number', 'não há como concluir.'],
+      ['no year has every number', 'há 1234 e 99 alunos.'],
+    ])('ATOL-17 adds nothing when %s', (_, text) => {
+      expect(nameMissingYear(text, results)).toBe(text);
+    });
   });
 });

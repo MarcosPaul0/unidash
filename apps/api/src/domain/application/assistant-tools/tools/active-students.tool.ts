@@ -16,7 +16,7 @@ interface Sources {
 export class ActiveStudentsTool extends CategoryTool<CourseActiveStudentsData> {
   readonly name = 'get_active_students';
   readonly description =
-    'Active (enrolled) students counted in each semester, split by the year they entered the course (ingress year). The filters apply to the semester of the count, not to the year of entry.';
+    'Active (enrolled) students counted in each semester, split by the year they entered the course (ingress year). The filters apply to the semester of the count, not to the year of entry. Without a year, only the most recent count has the split.';
   protected readonly category =
     'active_students (alunos ativos). Each record is a snapshot; the newest one is the current situation';
   readonly label = 'Alunos ativos';
@@ -36,10 +36,16 @@ export class ActiveStudentsTool extends CategoryTool<CourseActiveStudentsData> {
     return [latestActiveStudents(records)!];
   }
 
+  /** Uma foto não se soma com outra. */
+  protected summarize() {
+    return [];
+  }
+
   protected valuesOf([record]: CourseActiveStudentsData[]): FieldValue[] {
     return [
       {
         name: 'totalActiveStudents_alunosAtivos',
+        isNotAdditive: true,
         label: 'Alunos ativos',
         value: record.total,
       },
@@ -58,16 +64,30 @@ export class ActiveStudentsTool extends CategoryTool<CourseActiveStudentsData> {
   protected async complete(
     result: ToolResult,
     { all, used }: Sources,
-    { courseId }: ToolRequest,
+    { courseId, filters }: ToolRequest,
   ): Promise<ToolResult> {
     const latest = latestActiveStudents(all);
 
+    const hasLatest = latest !== null && used.includes(latest);
+    const asksPeriod = Boolean(filters.yearFrom ?? filters.yearTo);
+    const records = result.records.map((record, index) => ({
+      ...record,
+      // Ingressos de contagens antigas se passam por atuais; o total basta para comparar.
+      values:
+        asksPeriod || (hasLatest && index === 0)
+          ? record.values
+          : record.values.filter(({ group }) => !group),
+      snapshot:
+        hasLatest && index === 0
+          ? ('most recent' as const)
+          : ('past, not the current situation' as const),
+    }));
+
     // Os docentes são os de hoje: só combinam com a contagem mais recente.
-    if (!latest || !used.includes(latest)) {
-      return result;
+    if (!hasLatest) {
+      return { ...result, records };
     }
 
-    const [mostRecent, ...older] = result.records;
     const { size: activeTeachers } = await findActiveTeacherIds(
       this.teacherCoursesRepository,
       courseId,
@@ -75,7 +95,7 @@ export class ActiveStudentsTool extends CategoryTool<CourseActiveStudentsData> {
 
     return {
       ...result,
-      records: [{ ...mostRecent, snapshot: 'most recent' }, ...older],
+      records,
       periodValues:
         activeTeachers > 0
           ? [
@@ -90,6 +110,7 @@ export class ActiveStudentsTool extends CategoryTool<CourseActiveStudentsData> {
                   },
                   {
                     name: 'activeStudentsPerActiveTeacher',
+                    isNotAdditive: true,
                     label: 'Alunos ativos por docente ativo',
                     value: ratio(latest.total, activeTeachers),
                   },

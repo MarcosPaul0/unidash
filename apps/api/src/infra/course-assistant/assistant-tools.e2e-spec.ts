@@ -127,6 +127,7 @@ describe('Assistant tools (E2E)', () => {
               filters: {},
               groupBy: 'year',
               currentYear: YEAR,
+              includePeriodTotal: false,
             });
             const json = toModelJson(result);
             expect(json).not.toContain('Secreto');

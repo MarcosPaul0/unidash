@@ -3,6 +3,7 @@ import {
   AssistantTool,
   type CategoryRecord,
   type FieldValue,
+  type PeriodValues,
   type ToolFilters,
   type ToolRequest,
   type ToolResult,
@@ -55,13 +56,29 @@ export abstract class CategoryTool<
       label: this.label,
       yearsWithRecords: yearsOf(all).reverse(),
       records: this.group(used, groupBy),
-      periodValues: [],
+      periodValues: request.includePeriodTotal ? this.summarize(used) : [],
       isFallback,
       omittedYears: [],
       limitations: this.limitationsOf(all, isFallback),
     };
 
     return this.complete?.(result, { all, used }, request) ?? result;
+  }
+
+  /** Todos os anos juntos, recalculados da origem: nunca média de médias. */
+  protected summarize(sources: Source[]): PeriodValues[] {
+    const years = yearsOf(sources);
+
+    return years.length > 1
+      ? [
+          {
+            period: `${years.at(-1)} to ${years[0]}, all years together`,
+            periodLabel: `${years.at(-1)} a ${years[0]}`,
+            // Por semestre porque a taxa de um ano não vale para todos.
+            values: this.valuesOf(sources, 'semester'),
+          },
+        ]
+      : [];
   }
 
   private group(

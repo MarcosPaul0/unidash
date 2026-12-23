@@ -29,16 +29,19 @@ export class InternshipsTool extends CategoryTool<CourseInternshipData> {
       { name: 'internships_estagios', label: 'Estágios', value: total },
       {
         name: 'distinctAdvisors_orientadores',
+        isNotAdditive: true,
         label: 'Orientadores distintos',
         value: advisors,
       },
       {
         name: 'internshipsPerAdvisor',
+        isNotAdditive: true,
         label: 'Estágios por orientador',
         value: ratio(total, advisors),
       },
       {
         name: 'averageDurationInDays_duracaoMedia',
+        isNotAdditive: true,
         label: 'Duração média',
         value: Math.round(
           sumOf(records, (data) => data.conclusionTimeInDays) / total,

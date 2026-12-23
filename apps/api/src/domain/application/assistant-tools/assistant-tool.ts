@@ -14,6 +14,8 @@ export interface FieldValue {
   label: string;
   value: number | boolean;
   unit?: '%' | 'dias' | 'horas';
+  /** Média, taxa ou contagem de pessoas distintas: somar dois anos dá errado. */
+  isNotAdditive?: boolean;
 }
 
 export interface CategoryRecord {
@@ -25,7 +27,7 @@ export interface CategoryRecord {
   /** Em inglês: partes da categoria sem registro no período. */
   missingData?: string[];
   /** Só em fotos, como a contagem de alunos ativos. */
-  snapshot?: 'most recent';
+  snapshot?: 'most recent' | 'past, not the current situation';
 }
 
 /** Valores de um período inteiro, como a janela do 2.16. */
@@ -77,6 +79,8 @@ export interface ToolRequest {
   filters: ToolFilters;
   groupBy: 'year' | 'semester';
   currentYear: number;
+  /** Acrescenta os anos juntos. Sem isso, vale o registro mais recente. */
+  includePeriodTotal: boolean;
   /** Só para a tool que tem `indicators`. */
   indicator?: string;
 }

@@ -24,7 +24,11 @@ export function toModelJson({
       indicator: criterion.indicator,
       subject: criterion.subject,
       criterion: criterion.text,
-      systemHasNoDataAbout: criterion.requirements
+      // Pela ordem em que a resposta deve tratar deles.
+      firstGiveTheNumbersOf: criterion.requirements.flatMap(
+        ({ supportedBy = [] }) => supportedBy,
+      ),
+      thenSayThereIsNoDataAbout: criterion.requirements
         .filter(({ supportedBy }) => !supportedBy)
         .map(({ textInEnglish }) => textInEnglish),
     });

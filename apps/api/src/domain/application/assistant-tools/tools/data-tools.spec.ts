@@ -48,6 +48,7 @@ const run = (tool: string, request: Partial<ToolRequest> = {}) =>
     filters: {},
     groupBy: 'year',
     currentYear: CURRENT_YEAR,
+    includePeriodTotal: false,
     ...request,
   });
 
@@ -216,9 +217,9 @@ describe('Data tools', () => {
       },
       {
         year: 2024,
+        snapshot: 'past, not the current situation',
         semestersWithRecords: ['first'],
         totalActiveStudents_alunosAtivos: 90,
-        activeStudentsByIngressYear: { 2020: 90 },
       },
     ]);
     expect(result.periodValues).toEqual([
@@ -227,6 +228,21 @@ describe('Data tools', () => {
         activeStudentsPerActiveTeacher: 37.5,
       }),
     ]);
+  });
+
+  it('ATOL-02 splits the active students of the years the question names', async () => {
+    addActiveStudents(assistant.courseId, 2024, 'first', { 2020: 90 });
+    addActiveStudents(assistant.courseId, 2025, 'first', { 2020: 80 });
+
+    const { records } = await read('get_active_students', {
+      filters: { yearFrom: 2024 },
+    });
+
+    expect(
+      records.map(
+        (record: Record<string, unknown>) => record.activeStudentsByIngressYear,
+      ),
+    ).toEqual([{ 2020: 80 }, { 2020: 90 }]);
   });
 
   it('ATOL-02 does not divide the students of an old count by the teachers of today', async () => {
@@ -239,7 +255,10 @@ describe('Data tools', () => {
     });
 
     expect(result.records).toEqual([
-      expect.not.objectContaining({ snapshot: expect.anything() }),
+      expect.objectContaining({
+        year: 2020,
+        snapshot: 'past, not the current situation',
+      }),
     ]);
     expect(result).not.toHaveProperty('periodValues');
   });
@@ -387,6 +406,46 @@ describe('Data tools', () => {
     });
   });
 
+  it('ATOL-02 recomputes all years together from the source, not from yearly averages', async () => {
+    assistant.repositories.internships.courseInternshipData.push(
+      ...(
+        [
+          [2024, 'a', 100],
+          [2025, 'a', 200],
+          [2025, 'b', 300],
+          [2025, 'b', 400],
+        ] as const
+      ).map(([year, advisorId, conclusionTimeInDays]) =>
+        makeCourseInternshipData({
+          courseId: assistant.courseId,
+          year,
+          advisorId,
+          conclusionTimeInDays,
+        }),
+      ),
+    );
+
+    const { periodValues } = await read('get_internships', {
+      includePeriodTotal: true,
+    });
+
+    expect(periodValues).toEqual([
+      expect.objectContaining({
+        period: '2024 to 2025, all years together',
+        internships_estagios: 4,
+        distinctAdvisors_orientadores: 2,
+        averageDurationInDays_duracaoMedia: 250,
+      }),
+    ]);
+    expect(
+      await read('get_internships', {
+        filters: { yearFrom: 2025 },
+        includePeriodTotal: true,
+      }),
+    ).not.toHaveProperty('periodValues');
+    expect(await read('get_internships')).not.toHaveProperty('periodValues');
+  });
+
   it('ATOL-02 leaves out the activities without a record instead of giving zero', async () => {
     const { teaching, research } = assistant.repositories;
     const { courseId } = assistant;
@@ -461,6 +520,16 @@ describe('Data tools', () => {
         semestersWithRecords: 3,
       },
     ]);
+
+    const total = await read('get_coordination', { includePeriodTotal: true });
+    expect(total.periodValues).toEqual([
+      expect.objectContaining({
+        period: '2024 to 2025, all years together',
+        ndeMeetings: 5,
+        semestersWithNdeMeetings: 2,
+        semestersWithRecords: 3,
+      }),
+    ]);
   });
 
   describe('teacher productions', () => {
@@ -483,13 +552,11 @@ describe('Data tools', () => {
         const result = await run('get_teacher_productions');
 
         expect(result.concept).toEqual({ value: grade, isMinimum: false });
-        expect(JSON.parse(toModelJson(result)).periodValues).toEqual([
-          expect.objectContaining({
-            calculatedGrade_conceito: grade,
-            activeTeachers_docentesAtivos: 4,
-            teachersAtTheGradeCut: teachersAtTheCut,
-          }),
-        ]);
+        expect(JSON.parse(toModelJson(result)).periodValues[0]).toMatchObject({
+          calculatedGrade_conceito: grade,
+          activeTeachers_docentesAtivos: 4,
+          teachersAtTheGradeCut: teachersAtTheCut,
+        });
       },
     );
 
@@ -504,7 +571,9 @@ describe('Data tools', () => {
       });
 
       expect(result.concept).toEqual({ value: 5, isMinimum: true });
-      expect(JSON.parse(toModelJson(result)).periodValues[0].notes).toEqual([
+      const [window] = JSON.parse(toModelJson(result)).periodValues;
+      expect(window.calculatedGradeAtLeast_conceitoPeloMenos).toBe(5);
+      expect(window.notes).toEqual([
         'No records in 2024, 2026: the calculated grade is a minimum, it can be higher.',
         '1 active teachers have no records in the window and count in the total.',
       ]);

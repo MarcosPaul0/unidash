@@ -11,6 +11,13 @@ const MAX_RESULTS_LENGTH = 12_000;
 /** "1º semestre", "2024/1", "2024.2". */
 const SEMESTER = /semestre|(?<!\d)\d{4}[/.][12](?!\d)/i;
 
+/** "Desde 2022", "até 2023". */
+const OPEN_RANGE = /(?<!\p{L})(?:desde|a partir de|até|antes de|depois de|após)(?!\p{L})/iu;
+
+/** A pergunta trata de vários anos em conjunto, mesmo sem citar quais. */
+const SEVERAL_YEARS =
+  /(?:todos os|últimos|vários|cada um dos)\s(?:\S+\s)?anos|ao longo d|ao todo|no total|somando|média geral|histórico/iu;
+
 interface RunContext {
   question: string;
   courseId: string;
@@ -33,6 +40,10 @@ export class ToolRunner {
       courseId,
       groupBy: citesSemester ? ('semester' as const) : ('year' as const),
       currentYear,
+      includePeriodTotal:
+        SEVERAL_YEARS.test(question) ||
+        askedYears.length > 1 ||
+        (askedYears.length === 1 && OPEN_RANGE.test(question)),
     };
 
     const criteria = await Promise.all(

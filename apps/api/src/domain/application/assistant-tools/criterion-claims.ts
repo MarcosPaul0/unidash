@@ -13,6 +13,10 @@ const CAVEAT =
   /não é possível|não permit(?:e|em)|se o curso|(?<!\p{L})indícios?(?!\p{L})/iu;
 
 const GRADE = /(?<!\p{L})(?:(?:conceito|nota)s?(?!-se|\p{L})|graus?(?=\D{0,20}\d))/giu;
+/** Conceito sem número: "conceito máximo". */
+const NAMED_GRADE =
+  /^\p{L}+\s(?:\p{L}+\s){0,3}(?:máxim[oa]|excelente|(?:in)?suficiente|(?:in)?satisfatóri[oa]|muito bo[ma]|bo[ma])(?!\p{L})/iu;
+
 const MINIMUM = /pelo menos|no mínimo|ao menos/iu;
 const REACHED = /^(?:alcanç|ating)/iu;
 
@@ -41,13 +45,10 @@ export function citesWrongConcept(text: string, concept?: Concept) {
   return text
     .split(SENTENCE_END)
     .some((sentence) =>
-      [...sentence.matchAll(GRADE)].some(
-        (mention) =>
-          !isCalculated(sentence, mention, concept) &&
-          !(
-            CAVEAT.test(sentence) &&
-            gradeAfter(sentence, mention)?.value === undefined
-          ),
+      [...sentence.matchAll(GRADE)].some((mention) =>
+        gradeAfter(sentence, mention)
+          ? !isCalculated(sentence, mention, concept)
+          : NAMED_GRADE.test(sentence.slice(mention.index)),
       ),
     );
 }

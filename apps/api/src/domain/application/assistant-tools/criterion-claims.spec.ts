@@ -53,6 +53,10 @@ describe('Criterion claims', () => {
     ['o conceito é pelo menos 3', MINIMUM],
     ['tem no mínimo o conceito 3', MINIMUM],
     ['não é possível calcular o conceito', undefined],
+    [
+      'o conceito calculado para o indicador do INEP é pelo menos o conceito 3',
+      MINIMUM,
+    ],
     ['nota-se uma queda', undefined],
     ['o grau de interesse caiu', undefined],
   ])('ATOL-13 accepts the grade of "%s" for %j', (text, concept) => {

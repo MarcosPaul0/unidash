@@ -132,7 +132,9 @@ export class TeacherProductionsTool extends CategoryTool<Production> {
           values: [
             {
               id: CONCEPT_ID,
-              name: 'calculatedGrade_conceito',
+              name: concept.isMinimum
+                ? 'calculatedGradeAtLeast_conceitoPeloMenos'
+                : 'calculatedGrade_conceito',
               label: concept.isMinimum
                 ? 'Conceito calculado no 2.16 (pelo menos)'
                 : 'Conceito calculado no 2.16',
@@ -157,6 +159,7 @@ export class TeacherProductionsTool extends CategoryTool<Production> {
             })),
           ],
         },
+        ...result.periodValues,
       ],
       limitations: [
         ...result.limitations,

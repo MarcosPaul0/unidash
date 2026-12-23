@@ -77,15 +77,22 @@ export class CoordinationTool extends CategoryTool<CourseCoordinationData> {
 
     const years = used.map(({ year }) => year);
     const [first, last] = [Math.min(...years), Math.max(...years)];
+    const [
+      period = {
+        period: first === last ? `all of ${first}` : `${first} to ${last}`,
+        periodLabel:
+          first === last ? `Todo o ano de ${first}` : `${first} a ${last}`,
+        values: [],
+      },
+    ] = result.periodValues;
 
     return {
       ...result,
       periodValues: [
         {
-          period: first === last ? `all of ${first}` : `${first} to ${last}`,
-          periodLabel:
-            first === last ? `Todo o ano de ${first}` : `${first} a ${last}`,
+          ...period,
           values: [
+            ...period.values,
             {
               name: 'semestersWithNdeMeetings',
               label: 'Semestres com reunião do NDE',

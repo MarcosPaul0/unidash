@@ -75,6 +75,7 @@ export class DeparturesTool extends CategoryTool<Source> {
         ? [
             {
               name: 'dropoutRatePercent_taxaDeEvasao',
+              isNotAdditive: true,
               label: 'Taxa de evasão',
               value: Math.round((dropouts / activeStudents) * 100),
               unit: '%' as const,

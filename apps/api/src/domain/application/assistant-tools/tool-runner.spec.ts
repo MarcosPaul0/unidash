@@ -67,6 +67,19 @@ describe('Tool runner', () => {
     expect(yearsOf(await run(question, filters))).toEqual(years);
   });
 
+  it.each([
+    ['Quantas defesas entre 2022 e 2024?', 1],
+    ['As defesas caíram desde 2022?', 1],
+    ['Quantas defesas houve ao todo?', 1],
+    ['Quantas defesas nos últimos três anos?', 1],
+    ['Quantas defesas em 2024?', 0],
+    ['Muita gente defende o TCC?', 0],
+  ])('ATOL-02 gives the years together only for several years: "%s"', async (question, periods) => {
+    const [{ periodValues }] = await run(question, {});
+
+    expect(periodValues).toHaveLength(periods);
+  });
+
   it('ATOL-04 filters by the semester of the question', async () => {
     const results = await run('Defesas no segundo semestre de 2023?', {
       yearFrom: 2023,
