@@ -2,6 +2,8 @@ import {
   LanguageModel,
   LanguageModelRequest,
   TextRequest,
+  ToolCall,
+  ToolsRequest,
 } from '@/domain/application/language-model/language-model';
 
 type Reply = unknown | ((request: LanguageModelRequest) => unknown);
@@ -23,6 +25,7 @@ export function writtenSlowly(answer: { texto: string; fatos: string[] }) {
 export class FakeLanguageModel implements LanguageModel {
   public requests: LanguageModelRequest[] = [];
   public writings: TextRequest[] = [];
+  public toolRequests: ToolsRequest[] = [];
   private replies: Reply[] = [];
 
   reply(...replies: Reply[]) {
@@ -33,6 +36,12 @@ export class FakeLanguageModel implements LanguageModel {
     this.requests.push(request);
 
     return this.next(request);
+  }
+
+  async callTools(request: ToolsRequest): Promise<ToolCall[]> {
+    this.toolRequests.push(request);
+
+    return (await this.next(request)) as ToolCall[];
   }
 
   async write(request: TextRequest): Promise<string> {

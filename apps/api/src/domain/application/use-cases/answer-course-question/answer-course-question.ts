@@ -9,7 +9,7 @@ import type {
 } from '../../assistant-tools/assistant-answer';
 import { AssistantToolCatalog } from '../../assistant-tools/assistant-tool-catalog';
 import { resolveRequirements } from '../../assistant-tools/inep-criteria';
-import { ToolPlanner } from '../../assistant-tools/tool-planner';
+import { ToolPlanners } from '../../assistant-tools/tool-planners';
 import {
   toConsultedCalculations,
   toConsultedData,
@@ -58,7 +58,7 @@ export class AnswerCourseQuestionUseCase {
     private coursesRepository: CoursesRepository,
     private teacherCoursesRepository: TeacherCoursesRepository,
     private catalog: AssistantToolCatalog,
-    private planner: ToolPlanner,
+    private planners: ToolPlanners,
     private runner: ToolRunner,
     private composer: AnswerComposer,
     private settings: AssistantSettings,
@@ -101,7 +101,8 @@ export class AnswerCourseQuestionUseCase {
     );
 
     try {
-      const calls = await this.planner
+      const calls = await this.planners
+        .get()
         .plan(maskedQuestion, modelSignal)
         .catch(asLanguageModelError);
 

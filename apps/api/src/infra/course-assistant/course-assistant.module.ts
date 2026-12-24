@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { AnswerComposer } from '@/domain/application/assistant-tools/answer-composer';
 import type { AssistantTool } from '@/domain/application/assistant-tools/assistant-tool';
 import { AssistantToolCatalog } from '@/domain/application/assistant-tools/assistant-tool-catalog';
-import { ToolPlanner } from '@/domain/application/assistant-tools/tool-planner';
+import { FunctionCallingPlanner } from '@/domain/application/assistant-tools/function-calling-planner';
+import { StructuredOutputPlanner } from '@/domain/application/assistant-tools/structured-output-planner';
+import { ToolPlanners } from '@/domain/application/assistant-tools/tool-planners';
 import { ToolRunner } from '@/domain/application/assistant-tools/tool-runner';
 import { ActiveStudentsTool } from '@/domain/application/assistant-tools/tools/active-students.tool';
 import { DeparturesTool } from '@/domain/application/assistant-tools/tools/departures.tool';
@@ -95,7 +97,21 @@ const TOOLS = [
     QuestionClassifier,
     AnswerWriter,
     AskCourseAssistantUseCase,
-    ToolPlanner,
+    StructuredOutputPlanner,
+    FunctionCallingPlanner,
+    {
+      provide: ToolPlanners,
+      inject: [StructuredOutputPlanner, FunctionCallingPlanner, EnvService],
+      useFactory: (
+        structured_output: StructuredOutputPlanner,
+        function_calling: FunctionCallingPlanner,
+        envService: EnvService,
+      ) =>
+        new ToolPlanners(
+          { structured_output, function_calling },
+          envService.get('LLM_TOOL_SELECTION'),
+        ),
+    },
     ToolRunner,
     AnswerComposer,
     AnswerCourseQuestionUseCase,

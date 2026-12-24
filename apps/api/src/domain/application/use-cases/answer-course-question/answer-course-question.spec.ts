@@ -67,6 +67,29 @@ describe('Answer course question', () => {
     ]);
   });
 
+  it('FCAL-01 runs the tools the model called and answers from their results', async () => {
+    assistant = makeCourseQuestionAnswerer({
+      toolSelection: 'function_calling',
+    });
+    addWork(2023, 14);
+    addWork(2024, 16);
+    assistant.languageModel.reply(
+      [{ name: 'get_completion_work', arguments: { yearFrom: 2024 } }],
+      'Em 2024 houve 16 defesas de TCC.',
+    );
+
+    const answer = await assistant.ask('Quantos TCCs foram defendidos em 2024?');
+
+    expect(answer).toMatchObject({
+      status: 'answered',
+      text: 'Com base nos dados do sistema, podemos inferir que em 2024 houve 16 defesas de TCC.',
+      consultedData: [
+        { label: 'Trabalho de conclusão de curso', period: '2024' },
+      ],
+    });
+    expect(assistant.languageModel.requests).toEqual([]);
+  });
+
   it('ATOL-01 sends the consulted data before the model writes', async () => {
     const progress: AssistantProgress[] = [];
     let sentBeforeWriting = 0;

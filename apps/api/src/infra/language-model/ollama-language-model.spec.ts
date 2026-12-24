@@ -119,6 +119,45 @@ describe('Language model strategy', () => {
     ).rejects.toMatchObject({ reason: 'timeout' });
   });
 
+  describe('calling tools', () => {
+    const tool = {
+      name: 'get_works',
+      description: 'Works.',
+      parameters: { type: 'object', properties: {} },
+    };
+    const callTools = async () =>
+      (await ollama()).callTools({
+        system: 'sistema',
+        user: 'pergunta',
+        tools: [tool],
+        signal: AbortSignal.timeout(5000),
+      });
+
+    it('FCAL-01 sends the tools in their own field and returns the calls', async () => {
+      const call = { name: 'get_works', arguments: { yearFrom: 2024 } };
+      respond.body = JSON.stringify({
+        message: { content: '', tool_calls: [{ id: 'call_1', function: call }] },
+        done: true,
+        done_reason: 'stop',
+      });
+
+      expect(await callTools()).toEqual([call]);
+      expect(received).toHaveLength(1);
+      expect(received[0].url).toBe('/api/chat');
+      expect(received[0].body).toMatchObject({
+        stream: false,
+        think: false,
+        options: { temperature: 0, num_ctx: 8192 },
+        tools: [{ type: 'function', function: tool }],
+        messages: [
+          { role: 'system', content: 'sistema' },
+          { role: 'user', content: 'pergunta' },
+        ],
+      });
+      expect(received[0].body).not.toHaveProperty('format');
+    });
+  });
+
   describe('writing', () => {
     const write = async () =>
       (await ollama()).write({
