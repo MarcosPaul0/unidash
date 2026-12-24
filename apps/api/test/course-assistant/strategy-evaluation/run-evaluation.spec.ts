@@ -185,6 +185,7 @@ describe('Strategy evaluation', () => {
           consultedData: [],
           failure: null,
           effective: [],
+          toolResults: [],
         };
       },
       save: (execution) => {
@@ -231,6 +232,9 @@ describe('Strategy evaluation', () => {
     });
     expect(saved[1].effective[0].filters.yearTo).toBeUndefined();
     expect(saved[1].consultedData[0].period).toContain('2024');
+    expect(saved[1].toolResults).toEqual([
+      expect.stringContaining('"tccDefenses_defesas":16'),
+    ]);
     expect(saved[1].calls[0].wallMs).toBeGreaterThan(0);
     expect(saved[0].rawCalls).toEqual([
       {
@@ -267,6 +271,7 @@ describe('Strategy evaluation', () => {
         consultedData: [],
         failure: null,
         effective: [],
+        toolResults: [],
       }),
       save: (execution) => {
         saved.push(execution);

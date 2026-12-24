@@ -10,6 +10,7 @@ import {
   appendExecution,
   assertOutsideGit,
   readExecutions,
+  RUNS,
   takeLock,
 } from './evaluation-files';
 import {
@@ -32,10 +33,6 @@ import { makeAsk, runEvaluation } from './run-evaluation';
  *   pnpm evaluate:strategies run.step
  *   QUESTIONS=Q01,Q27 ROUNDS=1 pnpm evaluate:strategies run.step   (ensaio)
  */
-const RUNS = path.resolve(
-  __dirname,
-  '../../../../../.specs/features/assistant-strategy-evaluation/runs',
-);
 const ROUNDS = 3;
 
 function readApproval() {

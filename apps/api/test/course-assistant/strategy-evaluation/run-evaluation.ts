@@ -8,6 +8,7 @@ import {
   TOOL_SELECTIONS,
   type ToolSelection,
 } from '@/domain/application/assistant-tools/tool-planner';
+import { toModelJson } from '@/domain/application/assistant-tools/tool-result';
 import type {
   AnswerCourseQuestionUseCase,
   WritingFailure,
@@ -29,6 +30,8 @@ interface Outcome {
   text: string | null;
   consultedData: ConsultedData[];
   failure: WritingFailure | null;
+  /** O resultado de cada tool, em JSON, como o modelo o recebe. */
+  toolResults: string[];
   /** O que chegou à consulta, depois do ToolRunner. */
   effective: { tool: string; filters: ToolFilters; indicator?: string }[];
 }
@@ -159,20 +162,24 @@ export function makeAsk({
   courseId: string;
 }): Ask {
   let effective: Outcome['effective'] = [];
+  let toolResults: string[] = [];
 
   catalog.tools.forEach((tool) => {
     const run = tool.run.bind(tool);
 
-    tool.run = (request) => {
+    tool.run = async (request) => {
       const { filters, indicator } = request;
       effective.push({ tool: tool.name, filters, indicator });
+      const result = await run(request);
+      toolResults.push(toModelJson(result));
 
-      return run(request);
+      return result;
     };
   });
 
   return async (question, toolSelection) => {
     effective = [];
+    toolResults = [];
     const { value } = await assistant.execute({
       courseId,
       question,
@@ -185,6 +192,7 @@ export function makeAsk({
         text: null,
         consultedData: [],
         failure: value.reason,
+        toolResults,
         effective,
       };
     }
@@ -200,6 +208,7 @@ export function makeAsk({
       text,
       consultedData,
       failure: value.writingFailure,
+      toolResults,
       effective,
     };
   };

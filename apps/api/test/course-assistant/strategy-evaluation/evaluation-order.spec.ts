@@ -52,6 +52,7 @@ function makeEvaluation() {
           consultedData: [],
           failure: state.failure,
           effective: [],
+          toolResults: [],
         };
       },
       save: (execution) => {

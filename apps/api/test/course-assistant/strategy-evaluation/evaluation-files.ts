@@ -9,6 +9,11 @@ import {
 import path from 'node:path';
 import { type Execution, executionKey } from './run-evaluation';
 
+export const RUNS = path.resolve(
+  __dirname,
+  '../../../../../.specs/features/assistant-strategy-evaluation/runs',
+);
+
 /** As respostas têm dados do curso e não podem ir para o git. */
 export function assertOutsideGit(folder: string) {
   const { status } = spawnSync('git', ['check-ignore', '-q', folder], {
