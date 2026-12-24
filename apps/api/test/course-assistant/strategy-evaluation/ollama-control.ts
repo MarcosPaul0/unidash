@@ -50,6 +50,13 @@ export class OllamaControl {
     return { ollamaVersion: version, modelDigest: installed.digest };
   }
 
+  async isUp() {
+    return this.request('/api/version').then(
+      () => true,
+      () => false,
+    );
+  }
+
   private loaded() {
     return this.find('/api/ps');
   }

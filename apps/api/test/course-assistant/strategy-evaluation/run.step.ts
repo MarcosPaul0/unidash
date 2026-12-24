@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { AssistantToolCatalog } from '@/domain/application/assistant-tools/assistant-tool-catalog';
@@ -6,8 +6,20 @@ import { AnswerCourseQuestionUseCase } from '@/domain/application/use-cases/answ
 import { CourseAssistantModule } from '@/infra/course-assistant/course-assistant.module';
 import { PrismaService } from '@/infra/database/prisma/prisma.service';
 import referenceQuestions from '../evaluation/questions.json';
-import { appendExecution, assertOutsideGit } from './evaluation-files';
-import { hashEvaluatedCode, type Manifest } from './manifest';
+import {
+  appendExecution,
+  assertOutsideGit,
+  readExecutions,
+  takeLock,
+} from './evaluation-files';
+import {
+  assertSame,
+  type Baseline,
+  fingerprintOf,
+  hashEvaluatedCode,
+  hashOf,
+  type Manifest,
+} from './manifest';
 import { OllamaControl } from './ollama-control';
 import { OllamaRecorder } from './ollama-recorder';
 import { assertReadOnly, readOnlyUrl } from './read-only-url';
@@ -15,6 +27,7 @@ import { makeAsk, runEvaluation } from './run-evaluation';
 
 /**
  * Faz as perguntas às duas estratégias, com o banco e o modelo do .env.
+ * Interrompida, continua de onde parou com o mesmo EVALUATION_ID.
  *
  *   pnpm evaluate:strategies run.step
  *   QUESTIONS=Q01,Q27 ROUNDS=1 pnpm evaluate:strategies run.step   (ensaio)
@@ -29,7 +42,15 @@ test('asks both strategies', { timeout: 43_200_000 }, async () => {
     RUNS,
     process.env.EVALUATION_ID ?? new Date().toISOString().slice(0, 10),
   );
+  const executionsFile = path.join(folder, 'executions.jsonl');
+  const manifestFile = path.join(folder, 'manifest.json');
+  const finishedFile = path.join(folder, 'finished.json');
   assertOutsideGit(folder);
+
+  if (existsSync(finishedFile)) {
+    throw new Error(`Esta avaliação já terminou: ${folder}`);
+  }
+
   const codeHash = hashEvaluatedCode();
 
   const model = process.env.LLM_MODEL!;
@@ -39,6 +60,8 @@ test('asks both strategies', { timeout: 43_200_000 }, async () => {
   process.env.DB_URL = readOnlyUrl(process.env.DB_URL!);
   process.env.LLM_BASE_URL = await recorder.start(ollama);
 
+  mkdirSync(folder, { recursive: true });
+  const releaseLock = takeLock(RUNS);
   const app = await NestFactory.createApplicationContext(
     CourseAssistantModule,
     { logger: ['error'] },
@@ -62,39 +85,61 @@ test('asks both strategies', { timeout: 43_200_000 }, async () => {
         question,
       }))
       .filter(({ id }) => !chosen || chosen.includes(id));
-    const manifest: Manifest = {
+    const catalog = app.get(AssistantToolCatalog, { strict: false });
+    const currentYear = new Date().getFullYear();
+    const readFingerprint = () => fingerprintOf(catalog, courseId, currentYear);
+    const current: Manifest = {
+      datasetHash: hashOf(JSON.stringify(referenceQuestions)),
       codeHash,
       model,
       ...(await control.describe()),
       timeLimitSeconds: Number(process.env.LLM_TIMEOUT_SECONDS),
-      currentYear: new Date().getFullYear(),
+      currentYear,
       courseId,
-      sizeVram: await control.reset(),
+      questions: questions.map(({ id }) => id),
       rounds: Number(process.env.ROUNDS ?? 3),
     };
 
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(
-      path.join(folder, 'manifest.json'),
-      JSON.stringify(manifest, null, 2),
-      { flag: 'wx' },
-    );
+    if (!existsSync(manifestFile)) {
+      const baseline: Baseline = {
+        sizeVram: await control.reset(),
+        fingerprint: await readFingerprint(),
+      };
+      writeFileSync(
+        manifestFile,
+        JSON.stringify({ ...current, ...baseline }, null, 2),
+      );
+    }
 
-    await runEvaluation({
+    const manifest = JSON.parse(
+      readFileSync(manifestFile, 'utf8'),
+    ) as Manifest & Baseline;
+    assertSame(manifest, current);
+
+    const result = await runEvaluation({
       questions,
       rounds: manifest.rounds,
+      done: readExecutions(executionsFile),
+      sizeVram: manifest.sizeVram,
+      fingerprint: manifest.fingerprint,
+      readFingerprint,
       control,
       recorder,
       ask: makeAsk({
         assistant: app.get(AnswerCourseQuestionUseCase, { strict: false }),
-        catalog: app.get(AssistantToolCatalog, { strict: false }),
+        catalog,
         courseId,
       }),
-      save: (execution) =>
-        appendExecution(path.join(folder, 'executions.jsonl'), execution),
+      save: (execution) => appendExecution(executionsFile, execution),
     });
+    writeFileSync(finishedFile, JSON.stringify(result));
+
+    if (!result.valid) {
+      throw new Error('Avaliação inválida: os dados do curso mudaram.');
+    }
   } finally {
     await app.close();
     await recorder.stop();
+    releaseLock();
   }
 });

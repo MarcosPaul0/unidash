@@ -24,6 +24,12 @@ describe('Ollama control', () => {
     });
   });
 
+  it('EVAL-09 knows whether the Ollama is running', async () => {
+    expect(await control.isUp()).toBe(true);
+    await ollama.stop();
+    expect(await control.isUp()).toBe(false);
+  });
+
   it('EVAL-10 names a model that is not installed', async () => {
     await expect(
       new OllamaControl(ollama.url, 'outro').describe(),

@@ -13,7 +13,10 @@ import type {
   WritingFailure,
 } from '@/domain/application/use-cases/answer-course-question/answer-course-question';
 import { AssistantUnavailableError } from '@/domain/application/use-cases/errors/assistant-unavailable-error';
+import type { OllamaControl } from './ollama-control';
 import type { RecordedCall } from './ollama-recorder';
+
+const MIN_VRAM_SHARE = 0.9;
 
 interface RawCall {
   name: unknown;
@@ -49,45 +52,100 @@ type Ask = (question: string, strategy: ToolSelection) => Promise<Outcome>;
 interface EvaluationSetup {
   questions: { id: string; question: string }[];
   rounds: number;
-  control: { reset(): Promise<number> };
+  /** O que já foi gravado antes de uma interrupção. */
+  done: Execution[];
+  /** Quanto do modelo estava na GPU no começo. */
+  sizeVram: number;
+  /** Os dados do curso no começo, e como lê-los de novo. */
+  fingerprint: string;
+  readFingerprint: () => Promise<string>;
+  control: Pick<OllamaControl, 'reset' | 'isUp'>;
   recorder: { take(): Promise<RecordedCall[]> };
   ask: Ask;
   save: (execution: Execution) => void;
 }
 
+/** Inválida quando os dados do curso mudaram do começo ao fim. */
 export async function runEvaluation({
   questions,
   rounds,
+  done,
+  sizeVram,
+  fingerprint,
+  readFingerprint,
   control,
   recorder,
   ask,
   save,
-}: EvaluationSetup) {
-  for (let round = 1; round <= rounds; round++) {
-    for (const { id, question } of questions) {
-      for (const [index, strategy] of TOOL_SELECTIONS.entries()) {
-        await control.reset();
-        const start = performance.now();
-        const outcome = await ask(question, strategy);
-        const totalMs = performance.now() - start;
-        const calls = await recorder.take();
+}: EvaluationSetup): Promise<{ valid: boolean }> {
+  if ((await readFingerprint()) !== fingerprint) {
+    return { valid: false };
+  }
 
-        save({
+  const doneKeys = new Set(done.map(executionKey));
+  const missing = planExecutions(questions, rounds).filter(
+    (planned) => !doneKeys.has(executionKey(planned)),
+  );
+
+  for (const { question, ...planned } of missing) {
+    // Depois de suspender a máquina, o modelo pode voltar só na CPU.
+    if ((await control.reset()) < sizeVram * MIN_VRAM_SHARE) {
+      throw new Error('O modelo ocupa menos da GPU que no começo.');
+    }
+
+    const start = performance.now();
+    const outcome = await ask(question, planned.strategy);
+    const totalMs = performance.now() - start;
+    const calls = await recorder.take();
+
+    if (outcome.failure === 'unavailable' && !(await control.isUp())) {
+      throw new Error('O Ollama parou de responder.');
+    }
+
+    save({
+      ...planned,
+      rawCalls: rawCallsOf(calls.at(0), planned.strategy),
+      ...outcome,
+      latencyMs: calls.reduce(
+        (latency, { loadMs }) => latency - (loadMs ?? 0),
+        totalMs,
+      ),
+      calls,
+    });
+  }
+
+  return { valid: (await readFingerprint()) === fingerprint };
+}
+
+type ExecutionKey = Pick<Execution, 'round' | 'questionId' | 'strategy'>;
+
+export function executionKey({ round, questionId, strategy }: ExecutionKey) {
+  return `${round}:${questionId}:${strategy}`;
+}
+
+/** A ordem alterna por pergunta e por rodada, e é sempre a mesma. */
+function planExecutions(
+  questions: EvaluationSetup['questions'],
+  rounds: number,
+) {
+  return Array.from({ length: rounds }, (_, index) => index + 1).flatMap(
+    (round) =>
+      questions.flatMap(({ id, question }, index) => {
+        const number = index + 1;
+        const order =
+          (round + number) % 2 === 0
+            ? TOOL_SELECTIONS
+            : [...TOOL_SELECTIONS].reverse();
+
+        return order.map((strategy, position) => ({
           round,
           questionId: id,
+          question,
           strategy,
-          position: index + 1,
-          rawCalls: rawCallsOf(calls.at(0), strategy),
-          ...outcome,
-          latencyMs: calls.reduce(
-            (latency, { loadMs }) => latency - (loadMs ?? 0),
-            totalMs,
-          ),
-          calls,
-        });
-      }
-    }
-  }
+          position: position + 1,
+        }));
+      }),
+  );
 }
 
 /** Pergunta ao use case e anota os filtros que cada tool recebeu. */

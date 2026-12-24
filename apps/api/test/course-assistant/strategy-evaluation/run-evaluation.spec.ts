@@ -90,6 +90,7 @@ describe('Strategy evaluation', () => {
     runEvaluation({
       questions: [QUESTION],
       rounds: 1,
+      ...UNCHANGED,
       control: new OllamaControl(ollama.url, 'gemma'),
       recorder,
       ask: makeAsk({
@@ -159,7 +160,9 @@ describe('Strategy evaluation', () => {
     await runEvaluation({
       questions: [QUESTION],
       rounds: 1,
+      ...UNCHANGED,
       control: {
+        isUp: async () => true,
         reset: async () => {
           clock += 50_000;
 
@@ -255,7 +258,8 @@ describe('Strategy evaluation', () => {
     await runEvaluation({
       questions: [QUESTION],
       rounds: 1,
-      control: { reset: async () => 1_400 },
+      ...UNCHANGED,
+      control: { reset: async () => 1_400, isUp: async () => true },
       recorder: { take: async () => [] },
       ask: async () => ({
         status: 'individual',
@@ -296,6 +300,14 @@ describe('Strategy evaluation', () => {
     );
   });
 });
+
+/** Nada foi gravado antes, e nem os dados nem a GPU mudam. */
+const UNCHANGED = {
+  done: [],
+  sizeVram: 1_400,
+  fingerprint: 'dados',
+  readFingerprint: async () => 'dados',
+};
 
 const emptyCall = {
   kind: 'writing' as const,
