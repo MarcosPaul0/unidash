@@ -1,4 +1,5 @@
 import type { ToolSelection } from '@/domain/application/assistant-tools/tool-planner';
+import type { RecordedCall } from './ollama-recorder';
 import { type Execution, runEvaluation } from './run-evaluation';
 
 const QUESTIONS = ['Q01', 'Q02', 'Q03', 'Q04'].map((id) => ({
@@ -14,6 +15,8 @@ function makeEvaluation() {
     running: 0,
     mostRunning: 0,
     sizeVram: 1_000,
+    /** Quanto o modelo leva para ler os 1000 tokens de cada escolha. */
+    promptMs: 4_000,
     isUp: true,
     failure: null as Execution['failure'],
     fingerprints: ['dados'],
@@ -35,7 +38,7 @@ function makeEvaluation() {
         reset: async () => state.sizeVram,
         isUp: async () => state.isUp,
       },
-      recorder: { take: async () => [] },
+      recorder: { take: async () => [readingIn(state.promptMs)] },
       ask: async (question: string, strategy: ToolSelection) => {
         if (state.asked.length === state.stopAt) {
           throw new Error('interrompida');
@@ -62,6 +65,19 @@ function makeEvaluation() {
 
   return { state, run };
 }
+
+const readingIn = (promptMs: number): RecordedCall => ({
+  kind: 'selection',
+  wallMs: promptMs,
+  status: 200,
+  doneReason: 'stop',
+  inputTokens: 1_000,
+  outputTokens: 10,
+  loadMs: 0,
+  promptMs,
+  outputMs: 0,
+  message: { content: '{"calls":[]}' },
+});
 
 const keyOf = ({ round, questionId, strategy }: Execution) =>
   `${round} ${questionId} ${strategy}`;
@@ -144,6 +160,22 @@ describe('Evaluation order', () => {
     state.sizeVram = 900;
     await run(1);
     expect(state.saved).toHaveLength(8);
+  });
+
+  it('EVAL-06 stops without recording when the machine got slower, and goes on when it recovers', async () => {
+    const { state, run } = makeEvaluation();
+    state.stopAt = 5;
+    await expect(run()).rejects.toThrow('interrompida');
+
+    // Sem carregador, o notebook leu os prompts cinco vezes mais devagar.
+    state.stopAt = Infinity;
+    state.promptMs = 20_000;
+    await expect(run()).rejects.toThrow('mais devagar');
+    expect(state.saved).toHaveLength(5);
+
+    state.promptMs = 4_400;
+    await run();
+    expect(state.saved).toHaveLength(24);
   });
 
   it('EVAL-08 is valid when the course data stay the same', async () => {

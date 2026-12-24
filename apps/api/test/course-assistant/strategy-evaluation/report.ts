@@ -4,7 +4,7 @@ import {
 } from '@/domain/application/assistant-tools/tool-planner';
 import type { EvaluationQuestion } from './dataset';
 import type { Judgment, JudgingKey, SampleAnswer } from './judging';
-import { type Execution, executionKey } from './run-evaluation';
+import { type Execution, executionKey, median } from './run-evaluation';
 import { scoreSelection, type SelectionScore } from './score-selection';
 import { scoreText, type TextJudgment } from './score-text';
 
@@ -399,13 +399,6 @@ export function percentile(values: number[], percent: number) {
   const sorted = [...values].sort((a, b) => a - b);
 
   return sorted[Math.ceil((percent / 100) * sorted.length) - 1];
-}
-
-function median(values: number[]) {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = sorted.length / 2;
-
-  return (sorted[Math.ceil(middle) - 1] + sorted[Math.floor(middle)]) / 2;
 }
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);

@@ -18,6 +18,7 @@ import type { OllamaControl } from './ollama-control';
 import type { RecordedCall } from './ollama-recorder';
 
 const MIN_VRAM_SHARE = 0.9;
+const MIN_SPEED_SHARE = 0.75;
 
 interface RawCall {
   name: unknown;
@@ -90,6 +91,8 @@ export async function runEvaluation({
     (planned) => !doneKeys.has(executionKey(planned)),
   );
 
+  const speeds = done.flatMap(({ calls }) => readingSpeed(calls) ?? []);
+
   for (const { question, ...planned } of missing) {
     // Depois de suspender a máquina, o modelo pode voltar só na CPU.
     if ((await control.reset()) < sizeVram * MIN_VRAM_SHARE) {
@@ -105,6 +108,17 @@ export async function runEvaluation({
       throw new Error('O Ollama parou de responder.');
     }
 
+    // Na bateria, ou depois de suspender, a máquina fica bem mais lenta.
+    const speed = readingSpeed(calls);
+
+    if (speed !== null) {
+      if (speeds.length > 0 && speed < median(speeds) * MIN_SPEED_SHARE) {
+        throw new Error('O modelo está lendo bem mais devagar que antes.');
+      }
+
+      speeds.push(speed);
+    }
+
     save({
       ...planned,
       rawCalls: rawCallsOf(calls.at(0), planned.strategy),
@@ -118,6 +132,20 @@ export async function runEvaluation({
   }
 
   return { valid: (await readFingerprint()) === fingerprint };
+}
+
+/** Tokens por ms na escolha das tools, sempre lida sem cache. */
+function readingSpeed([selection]: RecordedCall[]) {
+  return selection?.inputTokens && selection.promptMs
+    ? selection.inputTokens / selection.promptMs
+    : null;
+}
+
+export function median(values: number[]) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = (sorted.length - 1) / 2;
+
+  return (sorted[Math.floor(middle)] + sorted[Math.ceil(middle)]) / 2;
 }
 
 type ExecutionKey = Pick<Execution, 'round' | 'questionId' | 'strategy'>;
