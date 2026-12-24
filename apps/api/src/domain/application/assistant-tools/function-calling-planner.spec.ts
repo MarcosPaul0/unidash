@@ -51,4 +51,53 @@ describe('Function calling planner', () => {
       },
     ]);
   });
+
+  it('FCAL-06 treats a null optional argument as omitted', async () => {
+    languageModel.reply([
+      {
+        name: 'get_works',
+        arguments: { yearFrom: 2024, yearTo: 2024, semester: null },
+      },
+    ]);
+
+    expect(await plan()).toEqual([
+      { tool: 'get_works', yearFrom: 2024, yearTo: 2024 },
+    ]);
+  });
+
+  it('FCAL-08 accepts 4 calls', async () => {
+    languageModel.reply(Array(4).fill({ name: 'get_works', arguments: {} }));
+
+    expect(await plan()).toHaveLength(4);
+  });
+
+  it.each([
+    ['an unknown tool', [{ name: 'drop_table', arguments: {} }]],
+    [
+      'an unknown tool that names a real one in the arguments',
+      [{ name: 'drop_table', arguments: { tool: 'get_works' } }],
+    ],
+    [
+      'an unknown indicator',
+      [{ name: 'get_criterion', arguments: { indicator: '9.9' } }],
+    ],
+    ['no indicator', [{ name: 'get_criterion', arguments: {} }]],
+    [
+      'a null indicator',
+      [{ name: 'get_criterion', arguments: { indicator: null } }],
+    ],
+    [
+      'a year written as text',
+      [{ name: 'get_works', arguments: { yearFrom: '2024' } }],
+    ],
+    [
+      'an unknown semester',
+      [{ name: 'get_works', arguments: { semester: 'third' } }],
+    ],
+    ['5 calls', Array(5).fill({ name: 'get_works', arguments: {} })],
+  ])('FCAL-08 refuses %s', async (_, calls) => {
+    languageModel.reply(calls);
+
+    await expect(plan()).rejects.toMatchObject({ reason: 'invalidJson' });
+  });
 });

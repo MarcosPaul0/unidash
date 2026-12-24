@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { LanguageModel } from '../language-model/language-model';
+import { LanguageModel, type ToolCall } from '../language-model/language-model';
 import { AssistantToolCatalog } from './assistant-tool-catalog';
 import {
   PERIOD_FILTERS,
@@ -40,8 +40,20 @@ export class FunctionCallingPlanner implements ToolPlanner {
     });
 
     return parsePlan(
-      { calls: calls.map((call) => ({ ...call.arguments, tool: call.name })) },
+      {
+        calls: calls.map((call) => ({
+          ...withoutNulls(call.arguments),
+          tool: call.name,
+        })),
+      },
       this.catalog,
     );
   }
+}
+
+/** O modelo manda `null` num filtro que não quer usar. */
+function withoutNulls(args: ToolCall['arguments']) {
+  return Object.fromEntries(
+    Object.entries(args).filter(([, value]) => value !== null),
+  );
 }

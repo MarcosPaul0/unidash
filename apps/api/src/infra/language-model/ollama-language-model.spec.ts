@@ -156,6 +156,17 @@ describe('Language model strategy', () => {
       });
       expect(received[0].body).not.toHaveProperty('format');
     });
+
+    it('FCAL-07 discards the text of a model that called no tool', async () => {
+      respond.body = JSON.stringify({
+        message: { content: 'Para responder, eu preciso saber o curso.' },
+        done: true,
+        done_reason: 'stop',
+      });
+
+      expect(await callTools()).toEqual([]);
+      expect(received).toHaveLength(1);
+    });
   });
 
   describe('writing', () => {

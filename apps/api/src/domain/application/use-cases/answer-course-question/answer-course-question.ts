@@ -9,6 +9,7 @@ import type {
 } from '../../assistant-tools/assistant-answer';
 import { AssistantToolCatalog } from '../../assistant-tools/assistant-tool-catalog';
 import { resolveRequirements } from '../../assistant-tools/inep-criteria';
+import type { ToolSelection } from '../../assistant-tools/tool-planner';
 import { ToolPlanners } from '../../assistant-tools/tool-planners';
 import {
   toConsultedCalculations,
@@ -42,6 +43,8 @@ interface AnswerCourseQuestionUseCaseRequest {
   /** Abortado quando quem perguntou desiste. */
   signal?: AbortSignal;
   onProgress?: (progress: AssistantProgress) => void;
+  /** Sem ela, vale a estratégia configurada; a avaliação compara as duas. */
+  toolSelection?: ToolSelection;
 }
 
 /** Por que a resposta saiu sem o texto do modelo. */
@@ -69,6 +72,7 @@ export class AnswerCourseQuestionUseCase {
     question,
     signal,
     onProgress,
+    toolSelection,
   }: AnswerCourseQuestionUseCaseRequest): Promise<AnswerCourseQuestionUseCaseResponse> {
     const course = await this.coursesRepository.findById(courseId);
 
@@ -102,7 +106,7 @@ export class AnswerCourseQuestionUseCase {
 
     try {
       const calls = await this.planners
-        .get()
+        .get(toolSelection)
         .plan(maskedQuestion, modelSignal)
         .catch(asLanguageModelError);
 
