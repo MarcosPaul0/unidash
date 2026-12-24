@@ -43,10 +43,15 @@ export class OllamaLanguageModel implements LanguageModel {
 
   async callTools({ tools, ...request }: ToolsRequest): Promise<ToolCall[]> {
     // Com raciocínio, o gemma4 quase nunca chama as tools.
-    const { toolCalls } = await this.complete(request, 300, {
+    const { toolCalls, isCut } = await this.complete(request, 300, {
       think: false,
       tools: tools.map((tool) => ({ type: 'function', function: tool })),
     });
+
+    // Cortada, a escolha pode estar incompleta, mesmo sem chamada nenhuma.
+    if (isCut) {
+      throw new LanguageModelError('invalidJson');
+    }
 
     return toolCalls;
   }

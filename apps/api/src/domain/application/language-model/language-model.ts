@@ -35,7 +35,8 @@ export interface ToolsRequest extends Omit<TextRequest, 'onPartial'> {
 
 export interface ToolCall {
   name: string;
-  arguments: Record<string, unknown>;
+  /** O que o modelo escreveu: quem chama valida. */
+  arguments: unknown;
 }
 
 /** Strategy: cada provedor de LLM é uma implementação deste contrato. */

@@ -65,6 +65,17 @@ describe('Function calling planner', () => {
     ]);
   });
 
+  it.each([
+    ['absent', undefined],
+    ['null', null],
+    ['text', '{"yearFrom":2024}'],
+    ['a list', [2024]],
+  ])('FCAL-12 refuses arguments that are %s', async (_, args) => {
+    languageModel.reply([{ name: 'get_works', arguments: args }]);
+
+    await expect(plan()).rejects.toMatchObject({ reason: 'invalidJson' });
+  });
+
   it('FCAL-08 accepts 4 calls', async () => {
     languageModel.reply(Array(4).fill({ name: 'get_works', arguments: {} }));
 

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { LanguageModel, type ToolCall } from '../language-model/language-model';
+import { z } from 'zod';
+import { LanguageModel, LanguageModelError } from '../language-model/language-model';
 import { AssistantToolCatalog } from './assistant-tool-catalog';
 import {
   PERIOD_FILTERS,
@@ -9,6 +10,8 @@ import {
   planningRules,
   ToolPlanner,
 } from './tool-planner';
+
+const argumentsSchema = z.record(z.string(), z.unknown());
 
 /** As tools vão no campo próprio do provedor, e o modelo as chama. */
 @Injectable()
@@ -42,7 +45,7 @@ export class FunctionCallingPlanner implements ToolPlanner {
     return parsePlan(
       {
         calls: calls.map((call) => ({
-          ...withoutNulls(call.arguments),
+          ...filledArguments(call.arguments),
           tool: call.name,
         })),
       },
@@ -52,8 +55,14 @@ export class FunctionCallingPlanner implements ToolPlanner {
 }
 
 /** O modelo manda `null` num filtro que não quer usar. */
-function withoutNulls(args: ToolCall['arguments']) {
+function filledArguments(args: unknown) {
+  const parsed = argumentsSchema.safeParse(args);
+
+  if (!parsed.success) {
+    throw new LanguageModelError('invalidJson');
+  }
+
   return Object.fromEntries(
-    Object.entries(args).filter(([, value]) => value !== null),
+    Object.entries(parsed.data).filter(([, value]) => value !== null),
   );
 }

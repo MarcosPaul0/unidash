@@ -169,6 +169,29 @@ describe('Language model strategy', () => {
     });
   });
 
+  it.each([
+    ['without a call', undefined],
+    [
+      'after a call',
+      [{ function: { name: 'get_works', arguments: { yearFrom: 2024 } } }],
+    ],
+  ])('FCAL-11 fails when the choice was cut %s', async (_, tool_calls) => {
+    respond.body = JSON.stringify({
+      message: { content: 'Para responder', tool_calls },
+      done: true,
+      done_reason: 'length',
+    });
+
+    await expect(
+      (await ollama()).callTools({
+        system: '',
+        user: '',
+        tools: [],
+        signal: AbortSignal.timeout(5000),
+      }),
+    ).rejects.toMatchObject({ reason: 'invalidJson' });
+  });
+
   describe('writing', () => {
     const write = async () =>
       (await ollama()).write({
