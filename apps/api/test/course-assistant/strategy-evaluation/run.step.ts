@@ -5,7 +5,7 @@ import { AssistantToolCatalog } from '@/domain/application/assistant-tools/assis
 import { AnswerCourseQuestionUseCase } from '@/domain/application/use-cases/answer-course-question/answer-course-question';
 import { CourseAssistantModule } from '@/infra/course-assistant/course-assistant.module';
 import { PrismaService } from '@/infra/database/prisma/prisma.service';
-import referenceQuestions from '../evaluation/questions.json';
+import { type Approval, assertApproved, parseDataset } from './dataset';
 import {
   appendExecution,
   assertOutsideGit,
@@ -36,6 +36,15 @@ const RUNS = path.resolve(
   __dirname,
   '../../../../../.specs/features/assistant-strategy-evaluation/runs',
 );
+const ROUNDS = 3;
+
+function readApproval() {
+  const file = path.join(__dirname, 'approval.json');
+
+  return existsSync(file)
+    ? (JSON.parse(readFileSync(file, 'utf8')) as Approval)
+    : null;
+}
 
 test('asks both strategies', { timeout: 43_200_000 }, async () => {
   const folder = path.join(
@@ -78,18 +87,24 @@ test('asks both strategies', { timeout: 43_200_000 }, async () => {
       throw new Error('Informe EVALUATION_COURSE_ID: há mais de um curso.');
     }
 
-    const chosen = process.env.QUESTIONS?.split(',');
-    const questions = referenceQuestions
-      .map(({ question }, index) => ({
-        id: `Q${String(index + 1).padStart(2, '0')}`,
-        question,
-      }))
-      .filter(({ id }) => !chosen || chosen.includes(id));
     const catalog = app.get(AssistantToolCatalog, { strict: false });
+    const dataset = readFileSync(path.join(__dirname, 'dataset.json'), 'utf8');
+    const datasetHash = hashOf(dataset);
+    const chosen = process.env.QUESTIONS?.split(',');
+    const rounds = Number(process.env.ROUNDS ?? ROUNDS);
+    const questions = parseDataset(JSON.parse(dataset), catalog).filter(
+      ({ id }) => !chosen || chosen.includes(id),
+    );
+
+    // Um ensaio não decide nada: pode vir antes da aprovação.
+    if (!chosen && rounds === ROUNDS) {
+      assertApproved(readApproval(), datasetHash);
+    }
+
     const currentYear = new Date().getFullYear();
     const readFingerprint = () => fingerprintOf(catalog, courseId, currentYear);
     const current: Manifest = {
-      datasetHash: hashOf(JSON.stringify(referenceQuestions)),
+      datasetHash,
       codeHash,
       model,
       ...(await control.describe()),
@@ -97,7 +112,7 @@ test('asks both strategies', { timeout: 43_200_000 }, async () => {
       currentYear,
       courseId,
       questions: questions.map(({ id }) => id),
-      rounds: Number(process.env.ROUNDS ?? 3),
+      rounds,
     };
 
     if (!existsSync(manifestFile)) {
