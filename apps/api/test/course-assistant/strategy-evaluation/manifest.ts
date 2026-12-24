@@ -20,6 +20,19 @@ export interface Manifest {
   rounds: number;
 }
 
+export const FULL_EVALUATION = { questions: 80, rounds: 3 };
+
+/** Com menos perguntas ou rodadas, não decide nada. */
+export function isRehearsal({
+  questions,
+  rounds,
+}: Pick<Manifest, 'questions' | 'rounds'>) {
+  return (
+    questions.length !== FULL_EVALUATION.questions ||
+    rounds !== FULL_EVALUATION.rounds
+  );
+}
+
 /** O que foi medido no começo e é conferido durante a avaliação. */
 export interface Baseline {
   sizeVram: number;

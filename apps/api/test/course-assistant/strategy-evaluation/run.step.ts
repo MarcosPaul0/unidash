@@ -17,8 +17,10 @@ import {
   assertSame,
   type Baseline,
   fingerprintOf,
+  FULL_EVALUATION,
   hashEvaluatedCode,
   hashOf,
+  isRehearsal,
   type Manifest,
 } from './manifest';
 import { OllamaControl } from './ollama-control';
@@ -33,8 +35,6 @@ import { makeAsk, runEvaluation } from './run-evaluation';
  *   pnpm evaluate:strategies run.step
  *   QUESTIONS=Q01,Q27 ROUNDS=1 pnpm evaluate:strategies run.step   (ensaio)
  */
-const ROUNDS = 3;
-
 function readApproval() {
   const file = path.join(__dirname, 'approval.json');
 
@@ -88,13 +88,15 @@ test('asks both strategies', { timeout: 43_200_000 }, async () => {
     const dataset = readFileSync(path.join(__dirname, 'dataset.json'), 'utf8');
     const datasetHash = hashOf(dataset);
     const chosen = process.env.QUESTIONS?.split(',');
-    const rounds = Number(process.env.ROUNDS ?? ROUNDS);
+    const rounds = Number(process.env.ROUNDS ?? FULL_EVALUATION.rounds);
     const questions = parseDataset(JSON.parse(dataset), catalog).filter(
       ({ id }) => !chosen || chosen.includes(id),
     );
 
-    // Um ensaio não decide nada: pode vir antes da aprovação.
-    if (!chosen && rounds === ROUNDS) {
+    const questionIds = questions.map(({ id }) => id);
+
+    // Um ensaio pode vir antes da aprovação.
+    if (!isRehearsal({ questions: questionIds, rounds })) {
       assertApproved(readApproval(), datasetHash);
     }
 
@@ -108,7 +110,7 @@ test('asks both strategies', { timeout: 43_200_000 }, async () => {
       timeLimitSeconds: Number(process.env.LLM_TIMEOUT_SECONDS),
       currentYear,
       courseId,
-      questions: questions.map(({ id }) => id),
+      questions: questionIds,
       rounds,
     };
 

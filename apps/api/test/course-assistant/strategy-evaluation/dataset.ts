@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { AssistantToolCatalog } from '@/domain/application/assistant-tools/assistant-tool-catalog';
+import { FULL_EVALUATION } from './manifest';
 
-const SIZE = 80;
+const SIZE = FULL_EVALUATION.questions;
 
 const periodFilters = z.strictObject({
   yearFrom: z.int().optional(),

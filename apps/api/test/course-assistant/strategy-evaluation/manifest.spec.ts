@@ -1,6 +1,6 @@
 import { makeCourseCompletionWorkData } from 'test/factories/make-course-completion-work-data';
 import { makeCourseQuestionAnswerer } from '../make-course-question-answerer';
-import { assertSame, fingerprintOf, type Manifest } from './manifest';
+import { assertSame, fingerprintOf, isRehearsal, type Manifest } from './manifest';
 
 const MANIFEST: Manifest = {
   datasetHash: 'gabarito',
@@ -42,6 +42,16 @@ describe('Evaluation manifest', () => {
     expect(() =>
       assertSame(MANIFEST, { datasetHash: 'gabarito', codeHash: 'código' }),
     ).not.toThrow();
+  });
+
+  it('EVAL-21 takes only 80 questions and 3 rounds as the full evaluation', () => {
+    const questions = Array.from({ length: 80 }, (_, index) => `Q${index}`);
+
+    expect(isRehearsal({ questions, rounds: 3 })).toBe(false);
+    expect(isRehearsal({ questions, rounds: 1 })).toBe(true);
+    expect(isRehearsal({ questions: questions.slice(1), rounds: 3 })).toBe(
+      true,
+    );
   });
 
   it('EVAL-08 sees any change in the course data', async () => {
