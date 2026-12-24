@@ -108,6 +108,22 @@ describe('Text score', () => {
     });
   });
 
+  it('EVAL-23 leaves to the judge a refusal the model wrote, where it is accepted', () => {
+    const accepted = expecting('accepted', { numbers: [113.5], years: [] });
+
+    expect(scoreText(accepted, answer(REFUSAL))).toEqual({
+      numeric: null,
+      settled: null,
+    });
+    expect(scoreText(works, answer(REFUSAL)).numeric).toBe(false);
+  });
+
+  it('EVAL-13 reads the year of a semester written as 2024.1', () => {
+    expect(
+      scoreText(works, answer('Houve 16 defesas em 2024.1.')).numeric,
+    ).toBe(true);
+  });
+
   it('EVAL-14 leaves to the judge a text the model wrote without data', () => {
     expect(scoreText(expecting('expected'), answer('Faz sol.'))).toEqual({
       numeric: null,

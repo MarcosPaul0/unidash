@@ -41,7 +41,8 @@ export function scoreText(
     return { numeric: null, settled: null };
   }
 
-  const written = numbersIn(text);
+  // "2024.1" é um semestre, não um decimal.
+  const written = numbersIn(text.replace(/(\d{4})[./]([12])(?!\d)/g, '$1 $2'));
   const isWritten = (expected: number) =>
     written.some(
       ({ value, decimals }) =>
@@ -50,10 +51,13 @@ export function scoreText(
         Number(expected.toFixed(decimals)) === value,
     );
 
+  const hasAccepted = accepted.some(({ numbers, years }) =>
+    [...numbers, ...years].every(isWritten),
+  );
+
+  // Onde a recusa vale, a falta do número pode ser ela: o juiz decide.
   return {
-    numeric: accepted.some(({ numbers, years }) =>
-      [...numbers, ...years].every(isWritten),
-    ),
+    numeric: hasAccepted || (refusal === 'accepted' ? null : false),
     settled: null,
   };
 }

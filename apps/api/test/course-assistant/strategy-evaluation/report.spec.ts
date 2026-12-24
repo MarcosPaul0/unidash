@@ -292,6 +292,17 @@ describe('Strategy report', () => {
     ]);
   });
 
+  it('EVAL-23 counts as right the refusal the model wrote and the judge accepted', () => {
+    const input = makeInput(13);
+    input.executions
+      .filter(({ questionId }) => questionId === 'Q13')
+      .forEach((execution) => {
+        execution.text = 'Não é possível concluir com esses dados.';
+      });
+
+    expect(buildReport(input).total[S].correctQuestions).toBe(13);
+  });
+
   it('EVAL-15 refuses a text that has no judgment', () => {
     const input = makeInput(1);
     input.judgments.pop();
