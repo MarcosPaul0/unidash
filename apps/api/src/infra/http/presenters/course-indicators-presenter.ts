@@ -208,24 +208,9 @@ export class CourseIndicatorsPresenter {
     const complements = {};
 
     yearsWithAllDataFilledIn.forEach((year) => {
-      const canceled = departures[year].data.reduce(
-        (accumulator, departureData) => {
-          if (
-            departureData.type === 'dropouts' ||
-            departureData.type === 'removals' ||
-            departureData.type === 'withdrawals'
-          ) {
-            return (
-              accumulator +
-              departureData.firstSemester +
-              departureData.secondSemester
-            );
-          }
-
-          return accumulator;
-        },
-        0,
-      );
+      const canceled = courseDepartureData
+        .filter((data) => data.year === Number(year))
+        .reduce((total, data) => total + data.dropoutTotal, 0);
 
       const graduatesDepartureData = departures[year].data.find(
         (departureData) => departureData.type === 'completed',

@@ -12,6 +12,7 @@ export const HTTP_STATUS = {
   conflict: 409,
   tooManyRequests: 429,
   internal: 500,
+  serviceUnavailable: 503,
 } as const;
 
 export type HttpStatus = (typeof HTTP_STATUS)[keyof typeof HTTP_STATUS];
@@ -95,9 +96,19 @@ export abstract class BaseApiClient {
 
   private async request<T>(
     endpoint: string,
+    options: RequestOptions
+  ): Promise<T> {
+    const response = await this.send(endpoint, options);
+
+    return this.response<T>(await response.text());
+  }
+
+  /** Envia, renova a sessão num 401 e lança os erros da API. */
+  private async send(
+    endpoint: string,
     { params, ...options }: RequestOptions,
     isRetryAfterRefresh = false
-  ): Promise<T> {
+  ): Promise<Response> {
     if (this.refreshPromise) {
       await this.refreshPromise;
     }
@@ -143,7 +154,7 @@ export abstract class BaseApiClient {
           await this.refresh();
         }
 
-        return await this.request<T>(endpoint, { params, ...options }, true);
+        return await this.send(endpoint, { params, ...options }, true);
       }
 
       const errorResponse = await response.json();
@@ -156,8 +167,7 @@ export abstract class BaseApiClient {
       );
     }
 
-    const textResponse = await response.text();
-    return this.response<T>(textResponse);
+    return response;
   }
 
   private currentAuthorization(): string | undefined {
@@ -181,6 +191,36 @@ export abstract class BaseApiClient {
     options?: RequestOptions
   ): Promise<T> {
     return this.request<T>(endpoint, { ...options, method: "POST", body });
+  }
+
+  /** Resposta em linhas JSON: chama `onEvent` a cada linha que chega. */
+  public async postStream<T>(
+    endpoint: string,
+    body: any,
+    { signal, onEvent }: { signal?: AbortSignal; onEvent: (event: T) => void }
+  ): Promise<void> {
+    const response = await this.send(endpoint, {
+      method: "POST",
+      body,
+      signal,
+    });
+    const reader = response.body!.getReader();
+    const decoder = new TextDecoder();
+    let pending = "";
+
+    for (;;) {
+      const { done, value } = await reader.read();
+
+      if (done) {
+        return;
+      }
+
+      const lines = (pending + decoder.decode(value, { stream: true })).split(
+        "\n"
+      );
+      pending = lines.pop()!;
+      lines.forEach((line) => onEvent(JSON.parse(line) as T));
+    }
   }
 
   public put<T>(

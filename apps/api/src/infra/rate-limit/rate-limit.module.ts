@@ -9,6 +9,7 @@ import {
 import { IS_PUBLIC_KEY } from '../auth/public';
 import { EnvService } from '../env/env.service';
 import { LIMIT_BY_EMAIL_KEY } from './limit-by-email';
+import { LIMIT_BY_USER_KEY } from './limit-by-user';
 import { RateLimitGuard } from './rate-limit.guard';
 
 const WINDOW_IN_MS = 60_000;
@@ -46,6 +47,16 @@ const generateKey: ThrottlerOptions['generateKey'] = (_, tracker, name) =>
         skipIf: without(LIMIT_BY_EMAIL_KEY),
         getTracker: (req) =>
           `${normalizeIp(req.ip)}:${String(req.body?.email).toLowerCase()}`,
+        generateKey,
+      },
+      {
+        name: 'user',
+        ttl: WINDOW_IN_MS,
+        blockDuration: NO_EXTRA_BLOCK,
+        limit: 10,
+        skipIf: without(LIMIT_BY_USER_KEY),
+        // O guard do JWT roda antes deste e já preencheu o usuário.
+        getTracker: (req) => req.user.id.toString(),
         generateKey,
       },
     ]),

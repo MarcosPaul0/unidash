@@ -99,6 +99,17 @@ describe("sidebar session", () => {
     expect(hrefs).not.toContain("/teacher/list");
   });
 
+  it.each(["admin", "teacher", "student"] as const)(
+    "ASWG-06 has no assistant link for a logged %s",
+    (role) => {
+      signIn(role);
+      render(<SidebarSession />, { wrapper: Providers });
+
+      expect(screen.queryByRole("link", { name: "Assistente" })).not.toBeInTheDocument();
+      expect(linkHrefs()).not.toContain("/assistant");
+    }
+  );
+
   it("WEB-24 signs the user out, clearing cookies and session, and goes to login", async () => {
     signIn("admin");
     const remove = vi.spyOn(Cookies, "remove").mockResolvedValue();

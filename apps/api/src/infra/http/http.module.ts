@@ -251,9 +251,12 @@ import { UploadIncomingStudentsUseCase } from "@/domain/application/use-cases/up
 import { RegisterStudentIncomingDataFromEmailController } from "./controllers/register-student-incoming-data-from-email/register-student-incoming-data-from-email.controller";
 import { RegisterStudentIncomingDataFromEmailUseCase } from "@/domain/application/use-cases/register-student-incoming-data-from-email/register-student-incoming-data-from-email";
 import { ServicesModule } from "@/domain/application/services/services.module";
+import { AskCourseAssistantController } from "./controllers/ask-course-assistant/ask-course-assistant.controller";
+import { CourseAssistantModule } from "../course-assistant/course-assistant.module";
 
 @Module({
   imports: [
+    CourseAssistantModule,
     DatabaseModule,
     CryptographyModule,
     NotificationSenderModule,
@@ -262,6 +265,7 @@ import { ServicesModule } from "@/domain/application/services/services.module";
     ServicesModule,
   ],
   controllers: [
+    AskCourseAssistantController,
     RegisterStudentController,
     AuthenticateController,
     RefreshTokenController,

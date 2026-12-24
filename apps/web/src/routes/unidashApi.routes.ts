@@ -32,6 +32,9 @@ export const UNIDASH_API_ROUTES = {
   admin: {
     getBySession: "/admin/me",
   },
+  courseAssistant: {
+    ask: "/course-assistant/",
+  },
   course: {
     getAll: "/courses",
     getAllForGuest: "/courses-for-guest",

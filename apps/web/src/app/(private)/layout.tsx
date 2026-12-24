@@ -3,6 +3,7 @@ import { SidebarProvider } from "@unidash/components/Sidebar/sidebar.context";
 import { SidebarSession } from "./_components/SidebarSession";
 import { HeaderSession } from "./_components/HeaderSession";
 import { Session } from "./_components/Session";
+import { AssistantWidget } from "./_components/AssistantWidget";
 
 export default async function Layout({ children }: { children: ReactNode }) {
   return (
@@ -11,11 +12,13 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <SidebarProvider>
           <SidebarSession />
 
-          <main className="w-screen md:w-[calc(100svw-320px)] md:ml-[320px] flex flex-col gap-4 md:gap-8 p-4 md:p-8">
+          <main className="w-screen md:w-[calc(100svw-320px)] md:ml-[320px] flex flex-col gap-4 md:gap-8 p-4 md:p-8 pb-24 md:pb-28">
             <HeaderSession />
 
             {children}
           </main>
+
+          <AssistantWidget />
         </SidebarProvider>
       </div>
 

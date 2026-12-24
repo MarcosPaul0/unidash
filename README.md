@@ -95,6 +95,40 @@ docker compose up --build
 
 <br><br>
 
+# 💬 Assistente do curso (LLM)
+
+O botão suspenso **Assistente do curso**, presente em todas as telas da área logada, responde perguntas sobre o curso com base nos critérios do INEP e nos dados do sistema. O código calcula os fatos; o modelo de linguagem só escolhe o tema e escreve o texto. Nada fica gravado. Sem o modelo, o restante do sistema funciona normalmente e o assistente avisa que está indisponível.
+
+1. Instale o [Ollama](https://ollama.com/download) e baixe o modelo:
+
+```bash
+ollama pull gemma4:e2b-it-qat
+```
+
+2. Confira as variáveis em `apps/api/.env`:
+
+| Variável | Exemplo | Uso |
+| --- | --- | --- |
+| `LLM_PROVIDER` | `ollama` | Provedor do modelo. Por enquanto, só `ollama` |
+| `LLM_BASE_URL` | `http://host.docker.internal:11434` | Endereço do Ollama visto pela API. Com a API fora do Docker, use `http://localhost:11434` |
+| `LLM_MODEL` | `gemma4:e2b-it-qat` | Modelo usado |
+| `LLM_TIMEOUT_SECONDS` | `120` | Limite, em segundos, para responder uma pergunta inteira. De 5 a 600 |
+
+### 🐳 API no Docker
+
+Dentro do container, `localhost` é o próprio container; por isso o exemplo usa `host.docker.internal`. Faça o Ollama escutar no endereço da rede do Docker (em geral `172.17.0.1`) com `sudo systemctl edit ollama`:
+
+```ini
+[Service]
+Environment="OLLAMA_HOST=172.17.0.1:11434"
+```
+
+Depois rode `sudo systemctl restart ollama`. O Ollama não tem senha: evite `0.0.0.0`, que o expõe a toda a rede. Com esse ajuste, a linha de comando também precisa do endereço: `OLLAMA_HOST=172.17.0.1:11434 ollama pull gemma4:e2b-it-qat`.
+
+Para usar outro provedor, implemente o contrato `LanguageModel` em `apps/api/src/infra/language-model/` e registre-o em `language-model.module.ts`.
+
+---
+
 # 🎨 Executando o Frontend
 
 ### 📁 1. Acesse a pasta do web

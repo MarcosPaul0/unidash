@@ -22,6 +22,13 @@ export class CourseActiveStudentsData extends CourseData<CourseActiveStudentsDat
     this.props.activeStudentsByIngress = activeStudentsByIngress;
   }
 
+  get total() {
+    return this.activeStudentsByIngress.reduce(
+      (sum, { numberOfStudents }) => sum + numberOfStudents,
+      0,
+    );
+  }
+
   static create(
     props: Optional<CourseActiveStudentsDataProps, 'createdAt'>,
     id?: UniqueEntityId,
