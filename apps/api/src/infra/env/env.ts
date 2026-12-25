@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TOOL_SELECTIONS } from "@/domain/application/assistant-tools/tool-planner";
 
 export const envSchema = z.object({
   DB_URL: z.string(),
@@ -28,6 +29,7 @@ export const envSchema = z.object({
   LLM_PROVIDER: z.enum(['ollama']).default('ollama'),
   LLM_BASE_URL: z.url().default('http://localhost:11434'),
   LLM_MODEL: z.string().min(1).default('gemma4:e2b-it-qat'),
+  LLM_TOOL_SELECTION: z.enum(TOOL_SELECTIONS).default('structured_output'),
   LLM_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(600).default(120),
 });
 

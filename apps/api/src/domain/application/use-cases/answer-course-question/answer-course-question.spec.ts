@@ -67,6 +67,99 @@ describe('Answer course question', () => {
     ]);
   });
 
+  it('FCAL-01 runs the tools the model called and answers from their results', async () => {
+    assistant = makeCourseQuestionAnswerer({
+      toolSelection: 'function_calling',
+    });
+    addWork(2023, 14);
+    addWork(2024, 16);
+    assistant.languageModel.reply(
+      [{ name: 'get_completion_work', arguments: { yearFrom: 2024 } }],
+      'Em 2024 houve 16 defesas de TCC.',
+    );
+
+    const answer = await assistant.ask('Quantos TCCs foram defendidos em 2024?');
+
+    expect(answer).toMatchObject({
+      status: 'answered',
+      text: 'Com base nos dados do sistema, podemos inferir que em 2024 houve 16 defesas de TCC.',
+      consultedData: [
+        { label: 'Trabalho de conclusão de curso', period: '2024' },
+      ],
+    });
+    expect(assistant.languageModel.requests).toEqual([]);
+  });
+
+  it('FCAL-07 does not conclude, and does not ask again, when the model calls no tool', async () => {
+    assistant = makeCourseQuestionAnswerer({
+      toolSelection: 'function_calling',
+    });
+    assistant.languageModel.reply([]);
+
+    expect(await assistant.ask('Muita gente desiste do TCC?')).toMatchObject({
+      status: 'inconclusive',
+      text: 'Não é possível chegar a uma conclusão com os dados do sistema.',
+      consultedData: [],
+    });
+    expect(assistant.languageModel.toolRequests).toHaveLength(1);
+    expect(assistant.languageModel.requests).toEqual([]);
+    expect(assistant.languageModel.writings).toEqual([]);
+  });
+
+  it('FCAL-04 uses the strategy the caller names, whatever is configured', async () => {
+    const execute = (toolSelection?: 'structured_output' | 'function_calling') =>
+      assistant.sut.execute({
+        courseId: assistant.courseId,
+        question: QUESTION,
+        toolSelection,
+      });
+    const TEXT = 'Em 2024 houve 16 defesas de TCC.';
+    assistant.languageModel.reply(
+      [{ name: 'get_completion_work', arguments: {} }],
+      TEXT,
+      PLAN,
+      TEXT,
+      PLAN,
+      TEXT,
+    );
+
+    const called = await execute('function_calling');
+    expect(assistant.languageModel.toolRequests).toHaveLength(1);
+    expect(assistant.languageModel.requests).toHaveLength(0);
+
+    const structured = await execute('structured_output');
+    await execute();
+    expect(assistant.languageModel.toolRequests).toHaveLength(1);
+    expect(assistant.languageModel.requests).toHaveLength(2);
+
+    expect(called.isRight()).toBe(true);
+    expect(called.value).toEqual(structured.value);
+    const [first, second] = assistant.languageModel.writings;
+    expect(first.system).toBe(second.system);
+    expect(first.user).toBe(second.user);
+  });
+
+  it.each([
+    ['function_calling', 1, 0],
+    ['structured_output', 0, 1],
+  ] as const)(
+    'FCAL-09 reports the failure of %s without trying the other strategy',
+    async (toolSelection, calledTools, generated) => {
+      assistant = makeCourseQuestionAnswerer({ toolSelection });
+      assistant.languageModel.reply(new LanguageModelError('unavailable'));
+
+      const { value } = await assistant.sut.execute({
+        courseId: assistant.courseId,
+        question: QUESTION,
+      });
+
+      expect(value).toBeInstanceOf(AssistantUnavailableError);
+      expect(value).toMatchObject({ reason: 'unavailable' });
+      expect(assistant.languageModel.toolRequests).toHaveLength(calledTools);
+      expect(assistant.languageModel.requests).toHaveLength(generated);
+    },
+  );
+
   it('ATOL-01 sends the consulted data before the model writes', async () => {
     const progress: AssistantProgress[] = [];
     let sentBeforeWriting = 0;

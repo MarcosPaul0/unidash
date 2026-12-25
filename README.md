@@ -112,7 +112,23 @@ ollama pull gemma4:e2b-it-qat
 | `LLM_PROVIDER` | `ollama` | Provedor do modelo. Por enquanto, só `ollama` |
 | `LLM_BASE_URL` | `http://host.docker.internal:11434` | Endereço do Ollama visto pela API. Com a API fora do Docker, use `http://localhost:11434` |
 | `LLM_MODEL` | `gemma4:e2b-it-qat` | Modelo usado |
+| `LLM_TOOL_SELECTION` | `structured_output` | Como o modelo escolhe as tools: `structured_output` (JSON com schema) ou `function_calling` (tools nativas do Ollama). Ainda não afeta o chat da tela |
 | `LLM_TIMEOUT_SECONDS` | `120` | Limite, em segundos, para responder uma pergunta inteira. De 5 a 600 |
+
+### 📊 Comparar as formas de escolher as tools
+
+Faz 80 perguntas às duas opções de `LLM_TOOL_SELECTION`, em 3 rodadas, com o banco e o modelo do `apps/api/.env`. Leva cerca de 3 horas, só lê o banco, e as respostas ficam fora do git. Na pasta `apps/api`:
+
+```bash
+export EVALUATION_ID=minha-avaliacao
+pnpm evaluate:strategies run.step      # faz as perguntas; interrompido, continua de onde parou
+pnpm evaluate:strategies judging.step  # prepara os textos e a amostra de 20 em sample.md
+pnpm evaluate:strategies judge.step    # o Claude Code dá as notas, com a sua conta
+# preencha sample.md com sim ou não
+pnpm evaluate:strategies report.step   # escreve report.md
+```
+
+Tudo fica em `.specs/features/assistant-strategy-evaluation/runs/<EVALUATION_ID>/`. Para um ensaio curto, use `QUESTIONS=Q01,Q27 ROUNDS=1` no primeiro passo. Mudar `dataset.json` exige aprovar o gabarito de novo, em `approval.json`.
 
 ### 🐳 API no Docker
 

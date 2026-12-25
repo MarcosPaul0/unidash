@@ -1,7 +1,10 @@
 import { UniqueEntityId } from '@/core/entities/unique-entity-id';
 import { AnswerComposer } from '@/domain/application/assistant-tools/answer-composer';
 import { AssistantToolCatalog } from '@/domain/application/assistant-tools/assistant-tool-catalog';
-import { ToolPlanner } from '@/domain/application/assistant-tools/tool-planner';
+import { FunctionCallingPlanner } from '@/domain/application/assistant-tools/function-calling-planner';
+import { StructuredOutputPlanner } from '@/domain/application/assistant-tools/structured-output-planner';
+import type { ToolSelection } from '@/domain/application/assistant-tools/tool-planner';
+import { ToolPlanners } from '@/domain/application/assistant-tools/tool-planners';
 import { ToolRunner } from '@/domain/application/assistant-tools/tool-runner';
 import { CompletionWorkTool } from '@/domain/application/assistant-tools/tools/completion-work.tool';
 import { ActiveStudentsTool } from '@/domain/application/assistant-tools/tools/active-students.tool';
@@ -39,7 +42,10 @@ import { InMemoryStudentIncomingDataRepository } from 'test/repositories/in-memo
 import { InMemoryStudentsRepository } from 'test/repositories/in-memory-students-repository';
 
 /** O assistente com tools, sobre repositórios em memória e um modelo falso. */
-export function makeCourseQuestionAnswerer({ timeLimitInMs = 60_000 } = {}) {
+export function makeCourseQuestionAnswerer({
+  timeLimitInMs = 60_000,
+  toolSelection = 'structured_output' as ToolSelection,
+} = {}) {
   const courseId = 'course-1';
   const languageModel = new FakeLanguageModel();
   const coursesRepository = new InMemoryCoursesRepository();
@@ -96,7 +102,13 @@ export function makeCourseQuestionAnswerer({ timeLimitInMs = 60_000 } = {}) {
     coursesRepository,
     repositories.teacherCourses,
     catalog,
-    new ToolPlanner(languageModel, catalog),
+    new ToolPlanners(
+      {
+        structured_output: new StructuredOutputPlanner(languageModel, catalog),
+        function_calling: new FunctionCallingPlanner(languageModel, catalog),
+      },
+      toolSelection,
+    ),
     new ToolRunner(catalog),
     new AnswerComposer(languageModel),
     { timeLimitInMs },

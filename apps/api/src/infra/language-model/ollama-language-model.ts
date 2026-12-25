@@ -6,6 +6,8 @@ import {
   LanguageModelError,
   LanguageModelRequest,
   TextRequest,
+  ToolCall,
+  ToolsRequest,
 } from '@/domain/application/language-model/language-model';
 import { EnvService } from '../env/env.service';
 
@@ -13,7 +15,7 @@ import { EnvService } from '../env/env.service';
 const CONTEXT_TOKENS = 8192;
 
 interface OllamaLine {
-  message?: { content?: string };
+  message?: { content?: string; tool_calls?: { function: ToolCall }[] };
   done?: boolean;
   done_reason?: string;
   error?: string;
@@ -39,6 +41,21 @@ export class OllamaLanguageModel implements LanguageModel {
     }
   }
 
+  async callTools({ tools, ...request }: ToolsRequest): Promise<ToolCall[]> {
+    // Com raciocínio, o gemma4 quase nunca chama as tools.
+    const { toolCalls, isCut } = await this.complete(request, 300, {
+      think: false,
+      tools: tools.map((tool) => ({ type: 'function', function: tool })),
+    });
+
+    // Cortada, a escolha pode estar incompleta, mesmo sem chamada nenhuma.
+    if (isCut) {
+      throw new LanguageModelError('invalidJson');
+    }
+
+    return toolCalls;
+  }
+
   async write(request: TextRequest): Promise<string> {
     const { content, isCut } = await this.complete(request, 2000, {
       think: true,
@@ -54,10 +71,11 @@ export class OllamaLanguageModel implements LanguageModel {
   private async complete(
     { system, user, signal, onPartial }: TextRequest,
     maxTokens: number,
-    mode: { think: boolean; format?: object },
+    mode: { think: boolean; format?: object; tools?: object[] },
   ) {
     let content = '';
     let isCut = false;
+    const toolCalls: ToolCall[] = [];
 
     for await (const { message, done_reason } of this.chat(
       {
@@ -79,11 +97,14 @@ export class OllamaLanguageModel implements LanguageModel {
     )) {
       // O raciocínio vem em message.thinking e não sai daqui.
       content += message?.content ?? '';
+      toolCalls.push(
+        ...(message?.tool_calls ?? []).map((call) => call.function),
+      );
       isCut = done_reason === 'length';
       onPartial?.(content);
     }
 
-    return { content, isCut };
+    return { content, isCut, toolCalls };
   }
 
   /** Os pedaços do texto do modelo. Só falhas do Ollama viram LanguageModelError. */

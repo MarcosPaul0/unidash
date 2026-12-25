@@ -41,6 +41,26 @@ describe('Env', () => {
     expect(envSchema.parse(REQUIRED).LLM_MODEL).toBe('gemma4:e2b-it-qat');
   });
 
+  it('FCAL-02 chooses the tools with structured output when nothing is configured', () => {
+    expect(envSchema.parse(REQUIRED).LLM_TOOL_SELECTION).toBe(
+      'structured_output',
+    );
+  });
+
+  it.each(['outro', '', 'FUNCTION_CALLING'])(
+    'FCAL-10 refuses "%s" as the tool selection and names the variable',
+    (selection) => {
+      const result = envSchema.safeParse({
+        ...REQUIRED,
+        LLM_TOOL_SELECTION: selection,
+      });
+
+      expect(result.error?.issues.map((issue) => issue.path)).toEqual([
+        ['LLM_TOOL_SELECTION'],
+      ]);
+    },
+  );
+
   it('ASTR-02 waits 120 seconds when no limit is configured', () => {
     expect(envSchema.parse(REQUIRED).LLM_TIMEOUT_SECONDS).toBe(120);
   });
